@@ -17,7 +17,7 @@ Ports: UI 4200, Nest 3000 (Swagger `/api/docs`), Spring 8080 (Swagger `/swagger-
 
 Nest (`nestjs-api/`): `npm run start:dev` (watch), `npm run build`, `npm run migration:run|revert|generate`, `npm run lint[:fix]`, `npm run format[:check]` (ESLint 9 flat config + Prettier). No tests exist.
 
-Angular (`frontend-angular/`): `npm start` (ng serve), `npm run build`, `npm run lint[:fix]`, `npm run format[:check]` (ESLint + angular-eslint + Prettier; a11y template rules are errors). No tests exist.
+Angular (`frontend-angular/`): `npm start` (ng serve), `npm run build`, `npm run lint[:fix]`, `npm run format[:check]` (ESLint + angular-eslint + Prettier; a11y template rules are errors). `npm test` runs Vitest unit tests (`ng test` with the `@angular/build:unit-test` builder, `*.spec.ts` next to the code; currently `auth.service` and `error.interceptor`, the token-refresh logic). The project builds with `@angular/build:application`.
 
 Spring (`springboot-api/`): Maven — `mvn spring-boot:run`, `mvn package`, `mvn spotless:check|apply` (google-java-format). google-java-format breaks on JDK 27; use JDK 21 (e.g. the `maven:3.9-eclipse-temurin-21` image). No tests exist.
 

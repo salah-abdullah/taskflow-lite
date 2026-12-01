@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "strict": true,
     "experimentalDecorators": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["vitest/globals"]
   }
 }
