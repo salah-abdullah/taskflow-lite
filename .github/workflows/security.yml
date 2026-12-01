@@ -15,7 +15,7 @@ jobs:
     name: Secret scan (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # scan the full history, not just the tip
       - uses: gitleaks/gitleaks-action@v2
@@ -33,7 +33,7 @@ jobs:
       matrix:
         language: [javascript-typescript, java-kotlin]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
@@ -50,7 +50,7 @@ jobs:
       matrix:
         dir: [nestjs-api, frontend-angular]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -66,7 +66,7 @@ jobs:
       matrix:
         service: [nestjs-api, springboot-api, frontend-angular]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build image
         run: docker build -t scan/${{ matrix.service }}:ci ${{ matrix.service }}
       - uses: aquasecurity/trivy-action@0.28.0
