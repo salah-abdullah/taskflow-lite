@@ -1994,3 +1994,13 @@ body {
     gap: 20px;
   }
 }
+
+.field-err {
+  margin: 6px 2px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+.control:has(input[aria-invalid='true']) {
+  border-color: var(--danger);
+}

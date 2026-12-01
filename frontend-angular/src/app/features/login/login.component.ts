@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime-config.service';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -27,7 +29,7 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
             </p>
           </div>
 
-          <form class="form-stack" (ngSubmit)="submit()">
+          <form class="form-stack" novalidate (ngSubmit)="submit()">
             @if (mode() === 'register') {
               <label class="field">
                 <span class="field-lbl">Name</span>
@@ -43,9 +45,15 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
                     name="name"
                     autocomplete="name"
                     placeholder="Your full name"
+                    maxlength="100"
                     required
+                    [attr.aria-invalid]="errors().name ? 'true' : null"
+                    [attr.aria-describedby]="errors().name ? 'err-name' : null"
                   />
                 </span>
+                @if (errors().name; as msg) {
+                  <span class="field-err" id="err-name" role="alert">{{ msg }}</span>
+                }
               </label>
             }
             <label class="field">
@@ -62,9 +70,15 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
                   name="email"
                   autocomplete="email"
                   placeholder="you@example.com"
+                  maxlength="150"
                   required
+                  [attr.aria-invalid]="errors().email ? 'true' : null"
+                  [attr.aria-describedby]="errors().email ? 'err-email' : null"
                 />
               </span>
+              @if (errors().email; as msg) {
+                <span class="field-err" id="err-email" role="alert">{{ msg }}</span>
+              }
             </label>
             <label class="field">
               <span class="field-lbl"
@@ -84,9 +98,11 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
                   [(ngModel)]="password"
                   name="password"
                   [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-                  minlength="8"
+                  maxlength="72"
                   placeholder="••••••••"
                   required
+                  [attr.aria-invalid]="errors().password ? 'true' : null"
+                  [attr.aria-describedby]="errors().password ? 'err-password' : null"
                 />
                 <button
                   type="button"
@@ -108,6 +124,9 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
                   }
                 </button>
               </span>
+              @if (errors().password; as msg) {
+                <span class="field-err" id="err-password" role="alert">{{ msg }}</span>
+              }
             </label>
 
             @if (errorMsg()) {
@@ -182,6 +201,8 @@ export class LoginComponent {
   showPass = signal(false);
   errorMsg = signal<string | null>(null);
   infoMsg = signal<string | null>(null);
+  /** Field messages only appear after the first submit attempt, so typing is not nagged. */
+  submitted = signal(false);
 
   name = '';
   email = '';
@@ -196,11 +217,27 @@ export class LoginComponent {
 
   setMode(mode: 'login' | 'register') {
     this.mode.set(mode);
+    this.submitted.set(false);
     this.errorMsg.set(null);
     this.infoMsg.set(null);
   }
 
+  /** Mirrors the backend rules (name <= 100, email <= 150, password 8-72 on sign-up). */
+  errors(): { name?: string; email?: string; password?: string } {
+    if (!this.submitted()) return {};
+    const errs: { name?: string; email?: string; password?: string } = {};
+    const register = this.mode() === 'register';
+    if (register && !this.name.trim()) errs.name = 'Enter your name.';
+    if (!this.email.trim()) errs.email = 'Enter your email.';
+    else if (!EMAIL_RE.test(this.email.trim())) errs.email = 'Enter a valid email address.';
+    if (!this.password) errs.password = 'Enter your password.';
+    else if (register && this.password.length < 8) errs.password = 'Use at least 8 characters.';
+    return errs;
+  }
+
   submit() {
+    this.submitted.set(true);
+    if (Object.keys(this.errors()).length) return;
     this.loading.set(true);
     this.errorMsg.set(null);
     this.infoMsg.set(null);
