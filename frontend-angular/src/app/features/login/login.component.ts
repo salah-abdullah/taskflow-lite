@@ -188,6 +188,9 @@ export class LoginComponent {
   password = '';
 
   onBackendChange(target: BackendTarget) {
+    if (target === this.config.target()) return;
+    // A session belongs to one backend: end it (revoked on the old one) before switching.
+    this.auth.logout();
     this.config.setTarget(target);
   }
 
