@@ -1,0 +1,68 @@
+name: Contract tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Secrets are generated per run; nothing here is a real credential.
+      - name: Create .env
+        run: |
+          cp .env.example .env
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 16)|" .env
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" .env
+
+      # The UI isn't needed for API contract tests.
+      - name: Start database and both APIs
+        run: docker compose up --build -d postgres nestjs-api springboot-api
+
+      - name: Wait for both APIs
+        run: |
+          for url in http://localhost:3000/projects http://localhost:8080/projects; do
+            for i in $(seq 1 60); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+              # unauthenticated request answers 401 once the app is up
+              if [ "$code" = "401" ]; then echo "$url ready"; break; fi
+              if [ "$i" = "60" ]; then echo "$url not ready (last status: $code)"; exit 1; fi
+              sleep 5
+            done
+          done
+
+      - name: Install test dependencies
+        working-directory: contract-tests
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        working-directory: contract-tests
+        run: npx tsc --noEmit
+
+      - name: Contract tests (Nest + Spring)
+        working-directory: contract-tests
+        run: npm test
+
+      # Separate step: it exhausts the login limit, so it runs after the main suite.
+      - name: Rate-limit tests
+        working-directory: contract-tests
+        run: npm run test:ratelimit
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200 nestjs-api springboot-api
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v

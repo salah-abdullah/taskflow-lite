@@ -1,0 +1,63 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import {
+  CreateProjectRequest,
+  CreateTaskRequest,
+  PagedResponse,
+  Project,
+  Task,
+  TaskPriority,
+  TaskStatus,
+  UpdateProjectRequest,
+  UpdateTaskRequest,
+} from '../models/taskflow.models';
+import { RuntimeConfigService } from './runtime-config.service';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(RuntimeConfigService);
+
+  getProjects(page = 1, limit = 10) {
+    const params = new HttpParams().set('page', page).set('limit', limit);
+    return this.http.get<PagedResponse<Project>>(`${this.config.baseUrl()}/projects`, { params });
+  }
+
+  createProject(payload: CreateProjectRequest) {
+    return this.http.post<Project>(`${this.config.baseUrl()}/projects`, payload);
+  }
+
+  updateProject(projectId: number, payload: UpdateProjectRequest) {
+    return this.http.patch<Project>(`${this.config.baseUrl()}/projects/${projectId}`, payload);
+  }
+
+  getTasks(
+    projectId: number,
+    options: {
+      status?: TaskStatus | '';
+      priority?: TaskPriority | '';
+      page?: number;
+      limit?: number;
+    } = {},
+  ) {
+    let params = new HttpParams().set('page', options.page ?? 1).set('limit', options.limit ?? 10);
+    if (options.status) params = params.set('status', options.status);
+    if (options.priority) params = params.set('priority', options.priority);
+    return this.http.get<PagedResponse<Task>>(
+      `${this.config.baseUrl()}/projects/${projectId}/tasks`,
+      { params },
+    );
+  }
+
+  createTask(projectId: number, payload: CreateTaskRequest) {
+    return this.http.post<Task>(`${this.config.baseUrl()}/projects/${projectId}/tasks`, payload);
+  }
+
+  updateTask(taskId: number, payload: UpdateTaskRequest) {
+    return this.http.patch<Task>(`${this.config.baseUrl()}/tasks/${taskId}`, payload);
+  }
+
+  deleteTask(taskId: number) {
+    return this.http.delete<void>(`${this.config.baseUrl()}/tasks/${taskId}`);
+  }
+}

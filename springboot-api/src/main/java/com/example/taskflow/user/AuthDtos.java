@@ -1,0 +1,24 @@
+package com.example.taskflow.user;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public class AuthDtos {
+  public record RegisterRequest(
+      @NotBlank @Size(max = 100) String name,
+      @Email @NotBlank @Size(max = 150) String email,
+      // 72 is bcrypt's input limit; anything longer would be silently truncated.
+      @NotBlank @Size(min = 8, max = 72) String password) {}
+
+  public record LoginRequest(
+      @Email @NotBlank @Size(max = 150) String email, @NotBlank @Size(max = 72) String password) {}
+
+  public record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {}
+
+  public record UserResponse(Long id, String name, String email, User.Role role) {}
+
+  /** expiresIn is the access-token lifetime in seconds. */
+  public record AuthTokenResponse(
+      String accessToken, String refreshToken, String tokenType, long expiresIn) {}
+}

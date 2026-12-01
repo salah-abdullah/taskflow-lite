@@ -1,0 +1,23 @@
+node_modules/
+dist/
+target/
+build/
+coverage/
+out-tsc/
+.angular/
+.idea/
+.vscode/
+*.log
+.DS_Store
+
+# Secrets: only the template is committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Local Claude Code settings (CLAUDE.md itself is meant to be committed)
+.claude/settings.local.json
