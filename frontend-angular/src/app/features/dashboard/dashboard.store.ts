@@ -1,4 +1,5 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   BehaviorSubject,
   Observable,
@@ -68,13 +69,17 @@ const VIEW_KEY = 'taskflow_view';
 @Injectable()
 export class DashboardStore {
   private readonly api = inject(ApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // ---- inputs ----
   readonly selectedId$ = new BehaviorSubject<number | null>(null);
   readonly status$ = new BehaviorSubject<TaskStatus | ''>('');
   readonly priority$ = new BehaviorSubject<TaskPriority | ''>('');
   readonly page$ = new BehaviorSubject(1);
+  /** What the user typed (updates on every keystroke). */
   readonly search$ = new BehaviorSubject('');
+  /** The trimmed text actually sent to the server, once the user pauses typing. */
+  private readonly query$ = new BehaviorSubject('');
   readonly view$ = new BehaviorSubject<ViewMode>(
     localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'list',
   );
@@ -141,39 +146,32 @@ export class DashboardStore {
   );
 
   // ---- list view (paged, filtered on the server) ----
-  private readonly list$: Observable<ListState> = this.view$.pipe(
+  readonly list$: Observable<ListState> = this.view$.pipe(
     distinctUntilChanged(),
     switchMap((view) => (view === 'list' ? this.listSource() : of(EMPTY_LIST))),
   );
 
   // ---- board view (one request per column) ----
-  private readonly board$: Observable<BoardState> = this.view$.pipe(
+  readonly board$: Observable<BoardState> = this.view$.pipe(
     distinctUntilChanged(),
     switchMap((view) => (view === 'board' ? this.boardSource() : of(EMPTY_BOARD))),
   );
 
-  // ---- client-side title search, debounced, applied on top of what is loaded ----
-  private readonly query$ = this.search$.pipe(
-    debounceTime(250),
-    map((q) => q.trim().toLowerCase()),
-    distinctUntilChanged(),
-    startWith(''),
-  );
-
-  readonly visibleList$: Observable<ListState> = combineLatest([this.list$, this.query$]).pipe(
-    map(([list, q]) =>
-      q ? { ...list, items: list.items.filter((t) => this.matches(t, q)) } : list,
-    ),
-  );
-
-  readonly visibleBoard$: Observable<BoardState> = combineLatest([this.board$, this.query$]).pipe(
-    map(([board, q]) => {
-      if (!q) return board;
-      const columns = { ...board.columns };
-      for (const s of STATUSES) columns[s] = columns[s].filter((t) => this.matches(t, q));
-      return { ...board, columns };
-    }),
-  );
+  constructor() {
+    // Search runs on the server (all pages): wait for a pause in typing, then restart from page 1.
+    this.search$
+      .pipe(
+        debounceTime(250),
+        map((q) => q.trim()),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((q) => {
+        if (q === this.query$.value) return;
+        this.query$.next(q);
+        this.page$.next(1);
+      });
+  }
 
   // ---- commands ----
   selectProject(id: number) {
@@ -268,14 +266,15 @@ export class DashboardStore {
       this.selectedId$,
       this.status$,
       this.priority$,
+      this.query$,
       this.page$,
       this.refreshTasks$,
     ]).pipe(
       debounceTime(0), // coalesce "reset page + change filter" into one request
-      switchMap(([id, status, priority, page]) => {
+      switchMap(([id, status, priority, search, page]) => {
         if (id === null) return of(EMPTY_LIST);
         const loading: ListState = { ...EMPTY_LIST, loading: true, projectId: id };
-        return this.api.getTasks(id, { status, priority, page, limit: 10 }).pipe(
+        return this.api.getTasks(id, { status, priority, search, page, limit: 10 }).pipe(
           map((res): ListState => ({
             loading: false,
             projectId: id,
@@ -300,13 +299,15 @@ export class DashboardStore {
   }
 
   private boardSource(): Observable<BoardState> {
-    return combineLatest([this.selectedId$, this.priority$, this.refreshTasks$]).pipe(
+    return combineLatest([this.selectedId$, this.priority$, this.query$, this.refreshTasks$]).pipe(
       debounceTime(0),
-      switchMap(([id, priority]) => {
+      switchMap(([id, priority, search]) => {
         if (id === null) return of(EMPTY_BOARD);
         const loading: BoardState = { ...EMPTY_BOARD, loading: true, projectId: id };
         return forkJoin(
-          STATUSES.map((s) => this.api.getTasks(id, { status: s, priority, page: 1, limit: 100 })),
+          STATUSES.map((s) =>
+            this.api.getTasks(id, { status: s, priority, search, page: 1, limit: 100 }),
+          ),
         ).pipe(
           map(([todo, prog, done]): BoardState => ({
             loading: false,
@@ -324,12 +325,6 @@ export class DashboardStore {
           cur.loading && prev.projectId === cur.projectId ? { ...prev, loading: true } : cur,
         EMPTY_BOARD,
       ),
-    );
-  }
-
-  private matches(task: Task, q: string) {
-    return (
-      task.title.toLowerCase().includes(q) || (task.description ?? '').toLowerCase().includes(q)
     );
   }
 

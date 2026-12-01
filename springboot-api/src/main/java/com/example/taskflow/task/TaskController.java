@@ -6,6 +6,7 @@ import com.example.taskflow.user.AuthUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,10 +27,11 @@ public class TaskController {
       @PathVariable Long projectId,
       @RequestParam(required = false) Task.Status status,
       @RequestParam(required = false) Task.Priority priority,
+      @RequestParam(required = false) @Size(max = 100) String search,
       @RequestParam(defaultValue = "1") @Min(1) int page,
       @RequestParam(defaultValue = "10") @Min(1) @Max(100) int limit,
       @AuthenticationPrincipal AuthUser user) {
-    return taskService.findByProject(projectId, status, priority, page, limit, user);
+    return taskService.findByProject(projectId, status, priority, search, page, limit, user);
   }
 
   @PostMapping("/projects/{projectId}/tasks")

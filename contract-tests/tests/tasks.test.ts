@@ -94,6 +94,55 @@ describe(`[${fx.backend}] tasks`, () => {
     });
   });
 
+  describe('text search', () => {
+    let pid: number;
+    const titles = (res: { body: { items: { title: string }[] } }) =>
+      res.body.items.map((t) => t.title).sort();
+    const search = (q: string, extra = '') =>
+      api.get(`/projects/${pid}/tasks?search=${encodeURIComponent(q)}${extra}`, A);
+
+    beforeAll(async () => {
+      pid = (await api.post('/projects', { name: 'Search host' }, A)).body.id;
+      const url = `/projects/${pid}/tasks`;
+      await api.post(url, { title: 'Fix Login bug' }, A);
+      await api.post(url, { title: 'Write docs', description: 'about the LOGIN flow' }, A);
+      await api.post(url, { title: '100% done' }, A);
+      await api.post(url, { title: 'a_b' }, A);
+      await api.post(url, { title: 'axb' }, A);
+    });
+
+    it('matches title or description, case-insensitively', async () => {
+      const res = await search('login');
+      expectPage(res);
+      expect(titles(res)).toEqual(['Fix Login bug', 'Write docs']);
+      expect(res.body.totalItems).toBe(2);
+    });
+
+    it('treats LIKE wildcards as literal text', async () => {
+      expect(titles(await search('%'))).toEqual(['100% done']);
+      expect(titles(await search('a_b'))).toEqual(['a_b']);
+    });
+
+    it('ignores a blank search and returns everything', async () => {
+      expect((await search('   ')).body.totalItems).toBe(5);
+    });
+
+    it('combines with other filters and paging', async () => {
+      expect((await search('login', '&status=DONE')).body.totalItems).toBe(0);
+      const page = await search('login', '&limit=1&page=2');
+      expect(page.body).toMatchObject({ page: 2, limit: 1, totalItems: 2, totalPages: 2 });
+      expect(page.body.items).toHaveLength(1);
+    });
+
+    it('rejects an over-long search with 400', async () => {
+      expectError(await search('x'.repeat(101)), 400);
+    });
+
+    it("never leaks another user's tasks", async () => {
+      expectError(await api.get(`/projects/${pid}/tasks?search=login`, B), 404);
+    });
+  });
+
   describe('ownership: someone else\'s project and tasks look missing', () => {
     it('404 listing tasks of another user\'s project', async () => {
       expectError(await api.get(`/projects/${projectId}/tasks`, B), 404);

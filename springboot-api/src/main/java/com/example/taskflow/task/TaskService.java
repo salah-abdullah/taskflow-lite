@@ -6,6 +6,7 @@ import com.example.taskflow.project.ProjectService;
 import com.example.taskflow.task.TaskDtos.*;
 import com.example.taskflow.user.AuthUser;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +37,7 @@ public class TaskService {
       Long projectId,
       Task.Status status,
       Task.Priority priority,
+      String search,
       int page,
       int limit,
       AuthUser currentUser) {
@@ -45,9 +47,23 @@ public class TaskService {
     Pageable pageable = PageRequest.of(safePage - 1, safeLimit, Sort.by("id").ascending());
 
     Page<Task> taskPage =
-        taskRepository.findFilteredByProject(projectId, status, priority, pageable);
+        taskRepository.findFilteredByProject(
+            projectId, status, priority, searchPattern(search), pageable);
     List<TaskResponse> items = taskPage.getContent().stream().map(TaskResponse::from).toList();
     return PagedResponse.from(taskPage, items);
+  }
+
+  /** Case-insensitive substring pattern; LIKE wildcards in the input are matched literally. */
+  private static String searchPattern(String search) {
+    if (search == null || search.isBlank()) return "%";
+    String escaped =
+        search
+            .strip()
+            .toLowerCase(Locale.ROOT)
+            .replace("!", "!!")
+            .replace("%", "!%")
+            .replace("_", "!_");
+    return "%" + escaped + "%";
   }
 
   public TaskResponse createForProject(

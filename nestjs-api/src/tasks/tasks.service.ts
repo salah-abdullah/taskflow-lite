@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { AuthUser, ProjectsService } from '../projects/projects.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { FilterTasksDto } from './dto/filter-tasks.dto';
@@ -22,11 +22,20 @@ export class TasksService {
     const limit = filter.limit ?? 10;
     const skip = (page - 1) * limit;
 
-    const where: { projectId: number; status?: TaskStatus; priority?: TaskPriority } = {
-      projectId,
-    };
-    if (filter.status) where.status = filter.status;
-    if (filter.priority) where.priority = filter.priority;
+    const base: FindOptionsWhere<Task> = { projectId };
+    if (filter.status) base.status = filter.status;
+    if (filter.priority) base.priority = filter.priority;
+
+    // An array is an OR: the text may match the title or the description.
+    let where: FindOptionsWhere<Task> | FindOptionsWhere<Task>[] = base;
+    if (filter.search) {
+      // Escape LIKE wildcards so the user's text is matched literally.
+      const pattern = `%${filter.search.replace(/[\\%_]/g, '\\$&')}%`;
+      where = [
+        { ...base, title: ILike(pattern) },
+        { ...base, description: ILike(pattern) },
+      ];
+    }
 
     const [items, totalItems] = await this.taskRepo.findAndCount({
       where,

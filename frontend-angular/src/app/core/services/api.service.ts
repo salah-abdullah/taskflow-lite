@@ -36,6 +36,7 @@ export class ApiService {
     options: {
       status?: TaskStatus | '';
       priority?: TaskPriority | '';
+      search?: string;
       page?: number;
       limit?: number;
     } = {},
@@ -43,6 +44,7 @@ export class ApiService {
     let params = new HttpParams().set('page', options.page ?? 1).set('limit', options.limit ?? 10);
     if (options.status) params = params.set('status', options.status);
     if (options.priority) params = params.set('priority', options.priority);
+    if (options.search) params = params.set('search', options.search);
     return this.http.get<PagedResponse<Task>>(
       `${this.config.baseUrl()}/projects/${projectId}/tasks`,
       { params },
