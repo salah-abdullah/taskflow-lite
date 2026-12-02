@@ -5,7 +5,7 @@ RUN mvn dependency:go-offline -B || true
 COPY src ./src
 RUN mvn package -DskipTests -B
 
-FROM eclipse-temurin:21-jre-alpine AS runner
+FROM eclipse-temurin:25-jre-alpine AS runner
 # Pull in fixed OS packages that the base image may lag behind on.
 RUN apk upgrade --no-cache
 WORKDIR /app
