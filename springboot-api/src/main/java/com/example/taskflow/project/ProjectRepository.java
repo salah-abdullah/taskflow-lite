@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProjectRepository extends JpaRepository<Project, Long> {
   Page<Project> findByOwner_Id(Long ownerId, Pageable pageable);
 
+  long countByOwner_Id(Long ownerId);
+
   Optional<Project> findByIdAndOwner_Id(Long id, Long ownerId);
 }

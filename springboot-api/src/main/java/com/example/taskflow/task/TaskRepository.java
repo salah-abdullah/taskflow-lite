@@ -26,4 +26,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
       Pageable pageable);
 
   Optional<Task> findByIdAndProject_Owner_Id(Long id, Long ownerId);
+
+  long countByProject_Owner_IdAndStatus(Long ownerId, Task.Status status);
 }

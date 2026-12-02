@@ -18,6 +18,12 @@ public class AuthDtos {
 
   public record UserResponse(Long id, String name, String email, User.Role role) {}
 
+  public record ProfileStats(
+      long projects, long totalTasks, long todo, long inProgress, long done) {}
+
+  public record ProfileResponse(
+      Long id, String name, String email, User.Role role, ProfileStats stats) {}
+
   /** expiresIn is the access-token lifetime in seconds. */
   public record AuthTokenResponse(
       String accessToken, String refreshToken, String tokenType, long expiresIn) {}
