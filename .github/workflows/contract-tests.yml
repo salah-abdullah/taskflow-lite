@@ -2,7 +2,7 @@ name: Contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
 
 permissions:

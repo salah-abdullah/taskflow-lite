@@ -6,6 +6,8 @@ COPY src ./src
 RUN mvn package -DskipTests -B
 
 FROM eclipse-temurin:21-jre-alpine AS runner
+# Pull in fixed OS packages that the base image may lag behind on.
+RUN apk upgrade --no-cache
 WORKDIR /app
 # Run unprivileged.
 RUN addgroup -S app && adduser -S app -G app

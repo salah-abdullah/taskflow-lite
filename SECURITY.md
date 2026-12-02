@@ -12,7 +12,7 @@ TaskFlow Lite is a learning/portfolio project, but it is built as if it were exp
 | The API | Injection, mass assignment, oversized input, abuse | Parameterised queries (ORM), strict DTO validation, unknown fields rejected, length limits, rate limits |
 | The browser client | XSS, clickjacking, MIME sniffing | CSP and hardening headers on the UI (nginx) and on both APIs; no `innerHTML` or `bypassSecurityTrust*` in the frontend |
 | Secrets | Weak or committed secrets | No default `JWT_SECRET`, startup refuses weak or placeholder values; `.env` is git-ignored and excluded from Docker contexts |
-| Supply chain | Vulnerable or malicious dependencies | Lockfiles with `npm ci`, Dependabot, `npm audit`, Trivy and CodeQL in CI, Gitleaks secret scanning |
+| Supply chain | Vulnerable or malicious dependencies | Lockfiles with `npm ci`, `npm audit` and the contract-test security suite in CI |
 
 ## Controls (identical in both backends unless noted)
 
@@ -34,7 +34,7 @@ Infrastructure and pipeline:
 
 - UI served by nginx with CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` ([security-headers.conf](frontend-angular/security-headers.conf)); the CSP `connect-src` is generated from the same build arguments as the API URLs.
 - Postgres is published on `127.0.0.1` only; API containers run as non-root users; `.dockerignore` keeps `.env` and `node_modules` out of images.
-- CI: [contract-tests.yml](.github/workflows/contract-tests.yml) runs one HTTP suite against both APIs, including [security.test.ts](contract-tests/tests/security.test.ts) (forged and tampered tokens, `alg: none`, mass assignment, SQL-looking input, security headers). [security.yml](.github/workflows/security.yml) adds Gitleaks, CodeQL, `npm audit` and Trivy image scans; [dependabot.yml](.github/dependabot.yml) keeps dependencies and base images current. Workflows declare least-privilege token permissions (read-only, except `security-events: write` for CodeQL).
+- CI: [contract-tests.yml](.github/workflows/contract-tests.yml) runs one HTTP suite against both APIs, including [security.test.ts](contract-tests/tests/security.test.ts) (forged and tampered tokens, `alg: none`, mass assignment, SQL-looking input, security headers). The workflow declares least-privilege token permissions (read-only).
 
 ## OWASP API Security Top 10 (2023) mapping
 
@@ -64,8 +64,9 @@ These are documented rather than hidden. Each is a candidate for future work.
 7. **The UI container serves plain HTTP.** HSTS and TLS are expected to be added by a reverse proxy in a real deployment.
 8. **No email verification or password reset**, and no password-strength rules beyond length (8 to 72).
 9. **Three moderate `npm audit` findings remain in the Nest API** (`glob`/`minimatch` pulled in by TypeORM 0.3, denial of service via crafted glob patterns). The app only passes fixed, developer-written glob patterns (migrations path), never user input, so they are not reachable. They clear with a TypeORM 1.x upgrade.
+10. **Two CRITICAL `spring-webmvc` advisories (CVE-2026-47884, CVE-2026-47890) are known and unfixed** (reported by Trivy when scanning the image). Spring Boot 3.5.16 ships `spring-webmvc` 6.2.19, the last 6.2.x release, and the fixes exist only in Spring Framework 7.0.9+, which means a Spring Boot 4 migration. Other findings (Tomcat, Jackson, the PostgreSQL driver) are fixed by version overrides in `springboot-api/pom.xml`. Upgrading to Boot 4 and removing the ignore entries is the planned follow-up; until then the Spring API should not be exposed to untrusted networks.
 
-Dependencies were brought current before publication (Spring Boot 3.5, NestJS 12, Angular 22); `npm audit --omit=dev --audit-level=high` is clean for both Node apps and runs in CI on every push and weekly.
+Dependencies were brought current before publication (Spring Boot 3.5, NestJS 12, Angular 22); `npm audit --omit=dev --audit-level=high` is clean for both Node apps.
 
 ## Before you publish a fork or your own copy
 
