@@ -1,0 +1,6 @@
+# Accepted Trivy findings. Review whenever Spring Boot is upgraded; see SECURITY.md (known limitation 10).
+#
+# spring-webmvc 6.2.19 (the last 6.2.x release, shipped by Spring Boot 3.5.16).
+# Fixed only in Spring Framework 7.0.9+, which requires Spring Boot 4 (a major migration).
+CVE-2026-47884
+CVE-2026-47890

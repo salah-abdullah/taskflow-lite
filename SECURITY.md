@@ -64,6 +64,7 @@ These are documented rather than hidden. Each is a candidate for future work.
 7. **The UI container serves plain HTTP.** HSTS and TLS are expected to be added by a reverse proxy in a real deployment.
 8. **No email verification or password reset**, and no password-strength rules beyond length (8 to 72).
 9. **Three moderate `npm audit` findings remain in the Nest API** (`glob`/`minimatch` pulled in by TypeORM 0.3, denial of service via crafted glob patterns). The app only passes fixed, developer-written glob patterns (migrations path), never user input, so they are not reachable. They clear with a TypeORM 1.x upgrade.
+10. **Two CRITICAL `spring-webmvc` advisories (CVE-2026-47884, CVE-2026-47890) are accepted in the Trivy scan** (`.trivyignore`). Spring Boot 3.5.16 ships `spring-webmvc` 6.2.19, the last 6.2.x release, and the fixes exist only in Spring Framework 7.0.9+, which means a Spring Boot 4 migration. Other findings (Tomcat, Jackson, the PostgreSQL driver) are fixed by version overrides in `springboot-api/pom.xml`. Upgrading to Boot 4 and removing the ignore entries is the planned follow-up; until then the Spring API should not be exposed to untrusted networks.
 
 Dependencies were brought current before publication (Spring Boot 3.5, NestJS 12, Angular 22); `npm audit --omit=dev --audit-level=high` is clean for both Node apps and runs in CI on every push and weekly.
 
