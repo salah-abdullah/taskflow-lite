@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { RefreshToken } from './auth/entities/refresh-token.entity';
 import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
+import { UsersModule } from './users/users.module';
 import { Project } from './projects/entities/project.entity';
 import { Task } from './tasks/entities/task.entity';
 import { User } from './users/entities/user.entity';
@@ -29,6 +30,7 @@ import { User } from './users/entities/user.entity';
     AuthModule,
     ProjectsModule,
     TasksModule,
+    UsersModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
