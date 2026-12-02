@@ -10,7 +10,7 @@ RUN sed -i "s|http://localhost:3000|${NEST_URL}|; s|http://localhost:8080|${SPRI
  && sed -i "s|__NEST_URL__|${NEST_URL}|; s|__SPRING_URL__|${SPRING_URL}|" security-headers.conf
 RUN npx ng build --configuration production
 
-FROM nginx:1.29-alpine AS runner
+FROM nginx:1.31-alpine AS runner
 # Pull in fixed OS packages (curl, busybox, openssl, ...) that the base image may lag behind on.
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
