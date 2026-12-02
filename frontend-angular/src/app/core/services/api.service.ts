@@ -4,6 +4,7 @@ import {
   CreateProjectRequest,
   CreateTaskRequest,
   PagedResponse,
+  Profile,
   Project,
   Task,
   TaskPriority,
@@ -17,6 +18,10 @@ import { RuntimeConfigService } from './runtime-config.service';
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(RuntimeConfigService);
+
+  getProfile() {
+    return this.http.get<Profile>(`${this.config.baseUrl()}/users/me`);
+  }
 
   getProjects(page = 1, limit = 10) {
     const params = new HttpParams().set('page', page).set('limit', limit);

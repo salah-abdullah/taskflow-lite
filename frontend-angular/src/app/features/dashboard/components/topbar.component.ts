@@ -1,11 +1,12 @@
 import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [AsyncPipe],
+  imports: [AsyncPipe, RouterLink],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -41,6 +42,12 @@ import { ThemeService } from '../../../core/services/theme.service';
           </svg>
         }
       </button>
+      <a class="btn btn-ghost btn-icon" routerLink="/profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" class="ico">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+      </a>
       <button
         class="btn btn-ghost btn-icon"
         type="button"

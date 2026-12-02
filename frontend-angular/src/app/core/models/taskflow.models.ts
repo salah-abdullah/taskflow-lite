@@ -54,6 +54,21 @@ export interface UpdateTaskRequest {
   priority?: TaskPriority;
 }
 
+export interface ProfileStats {
+  projects: number;
+  totalTasks: number;
+  todo: number;
+  inProgress: number;
+  done: number;
+}
+export interface Profile {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  stats: ProfileStats;
+}
+
 export interface PagedResponse<T> {
   items: T[];
   page: number;
