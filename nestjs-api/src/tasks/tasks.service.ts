@@ -4,6 +4,7 @@ import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { AuthUser, ProjectsService } from '../projects/projects.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { FilterTasksDto } from './dto/filter-tasks.dto';
+import { ListTasksDto } from './dto/list-tasks.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { UserRole } from '../users/entities/user.entity';
 import { Task, TaskPriority, TaskStatus } from './entities/task.entity';
@@ -18,11 +19,27 @@ export class TasksService {
 
   async findByProject(projectId: number, filter: FilterTasksDto, currentUser: AuthUser) {
     await this.projectsService.findOneAndAssertAccess(projectId, currentUser);
+    return this.list({ projectId }, filter);
+  }
+
+  /** All tasks the caller may see (admins: everyone's), optionally narrowed to one project. */
+  async findAll(filter: ListTasksDto, currentUser: AuthUser) {
+    if (filter.projectId !== undefined) {
+      await this.projectsService.findOneAndAssertAccess(filter.projectId, currentUser);
+      return this.list({ projectId: filter.projectId }, filter);
+    }
+    // Ownership is part of the query, like everywhere else.
+    return this.list(
+      currentUser.role === UserRole.ADMIN ? {} : { project: { ownerId: currentUser.id } },
+      filter,
+    );
+  }
+
+  private async list(base: FindOptionsWhere<Task>, filter: FilterTasksDto) {
     const page = filter.page ?? 1;
     const limit = filter.limit ?? 10;
     const skip = (page - 1) * limit;
 
-    const base: FindOptionsWhere<Task> = { projectId };
     if (filter.status) base.status = filter.status;
     if (filter.priority) base.priority = filter.priority;
 
