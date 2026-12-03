@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Project } from '../projects/entities/project.entity';
 import { AuthUser } from '../projects/projects.service';
 import { Task, TaskStatus } from '../tasks/entities/task.entity';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { User } from './entities/user.entity';
 
 @Injectable()
@@ -13,6 +14,25 @@ export class UsersService {
     @InjectRepository(Project) private readonly projectRepo: Repository<Project>,
     @InjectRepository(Task) private readonly taskRepo: Repository<Task>,
   ) {}
+
+  /** Updates only the caller's own name/email; role and password are not editable here. */
+  async updateProfile(currentUser: AuthUser, dto: UpdateProfileDto) {
+    const user = await this.userRepo.findOne({ where: { id: currentUser.id } });
+    if (!user) throw new UnauthorizedException('The token is invalid or expired');
+
+    if (dto.email !== undefined) {
+      const email = dto.email.toLowerCase();
+      if (email !== user.email) {
+        if (await this.userRepo.findOne({ where: { email } })) {
+          throw new ConflictException('Email is already registered');
+        }
+        user.email = email;
+      }
+    }
+    if (dto.name !== undefined) user.name = dto.name;
+    await this.userRepo.save(user);
+    return this.getProfile(currentUser);
+  }
 
   /** The caller's own profile. Stats cover projects they own, for admins too. */
   async getProfile(currentUser: AuthUser) {
