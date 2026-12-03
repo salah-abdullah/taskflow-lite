@@ -57,6 +57,10 @@ jobs:
         working-directory: contract-tests
         run: npm test
 
+      # The main suite used up the register/login budget (5/min per IP); wait for the window to reset.
+      - name: Wait for rate-limit window
+        run: sleep 65
+
       # Separate step: it exhausts the login limit, so it runs after the main suite.
       - name: Rate-limit tests
         working-directory: contract-tests
