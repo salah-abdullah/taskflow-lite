@@ -81,3 +81,11 @@ export interface PagedResponse<T> {
   totalItems: number;
   totalPages: number;
 }
+
+/** A user as listed for admins (never includes credentials). */
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+}
