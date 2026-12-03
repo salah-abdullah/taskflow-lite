@@ -1,5 +1,5 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Project } from '../../core/models/taskflow.models';
 import { DashboardStore } from '../dashboard/dashboard.store';
@@ -8,57 +8,91 @@ import {
   NewProject,
   ProjectFormModalComponent,
 } from '../dashboard/components/project-form-modal.component';
-import { ProjectCardComponent } from './project-card.component';
+import {
+  DataCellDirective,
+  DataColumn,
+  DataTableComponent,
+} from '../../shared/data-table/data-table.component';
+import { DataPageComponent } from '../../shared/data-page/data-page.component';
+import { FormDialog } from '../../shared/data-page/form-dialog';
 
 /** All projects: create, edit, and jump to a project's tasks. */
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [AsyncPipe, ProjectCardComponent, EmptyProjectsComponent, ProjectFormModalComponent],
+  imports: [
+    DataPageComponent,
+    DataTableComponent,
+    DataCellDirective,
+    EmptyProjectsComponent,
+    ProjectFormModalComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    }
-  `,
   template: `
-    <div class="page-head">
-      <div class="titles">
-        <h1>Projects</h1>
-        <p>Create projects and open their tasks.</p>
-      </div>
-      <button class="btn btn-primary new-btn" type="button" (click)="openModal(null)">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M12 5v14M5 12h14" /></svg> New project
-      </button>
-    </div>
-
-    @if (projects$ | async; as projects) {
-      @if (projects.length) {
-        <div class="grid">
-          @for (p of projects; track p.id) {
-            <app-project-card
-              [project]="p"
-              [editable]="true"
-              (edit)="openModal(p)"
-              (open)="openTasks(p)"
-            />
-          }
-        </div>
+    <app-data-page
+      title="Projects"
+      subtitle="Create projects and open their tasks."
+      createLabel="New project"
+      searchPlaceholder="Search projects…"
+      [search]="query()"
+      (create)="dialog.show()"
+      (searchChange)="query.set($event)"
+    >
+      @if (projects(); as all) {
+        @if (all.length) {
+          <app-data-table
+            [columns]="columns"
+            [rows]="visible()"
+            emptyTitle="No projects found"
+            emptyHint="Try a different search"
+          >
+            <ng-template appCell="name" let-p>
+              <span>{{ p.name }}</span>
+            </ng-template>
+            <ng-template appCell="description" let-p>
+              <span class="muted">{{ p.description || 'No description' }}</span>
+            </ng-template>
+            <ng-template appCell="actions" let-p>
+              <button
+                class="btn btn-ghost btn-sm"
+                type="button"
+                title="Edit project"
+                aria-label="Edit project"
+                (click)="dialog.show(p)"
+              >
+                <svg viewBox="0 0 24 24" class="ico">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+              <button
+                class="btn btn-primary btn-sm"
+                type="button"
+                title="Open tasks"
+                aria-label="Open tasks"
+                (click)="openTasks(p)"
+              >
+                <svg viewBox="0 0 24 24" class="ico">
+                  <path
+                    d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"
+                  />
+                </svg>
+              </button>
+            </ng-template>
+          </app-data-table>
+        } @else {
+          <app-empty-projects (create)="dialog.show()" />
+        }
       } @else {
-        <app-empty-projects (create)="openModal(null)" />
+        <div class="skeleton sk-sm"></div>
       }
-    } @else {
-      <div class="skeleton sk-sm"></div>
-    }
+    </app-data-page>
 
-    @if (modalOpen()) {
+    @if (dialog.open()) {
       <app-project-form-modal
-        [project]="editing()"
-        [saving]="saving()"
+        [project]="dialog.editing()"
+        [saving]="dialog.saving()"
         (save)="save($event)"
-        (closed)="closeModal()"
+        (closed)="dialog.close()"
       />
     }
   `,
@@ -67,22 +101,22 @@ export class ProjectsComponent {
   private readonly store = inject(DashboardStore);
   private readonly router = inject(Router);
 
-  readonly projects$ = this.store.projects$;
-  readonly modalOpen = signal(false);
-  readonly saving = signal(false);
-  /** The project being edited (null = creating a new one). */
-  readonly editing = signal<Project | null>(null);
-
-  openModal(project: Project | null) {
-    this.editing.set(project);
-    this.modalOpen.set(true);
-  }
-
-  closeModal() {
-    this.modalOpen.set(false);
-    this.editing.set(null);
-    this.saving.set(false);
-  }
+  readonly projects = toSignal(this.store.projects$);
+  readonly query = signal('');
+  /** Client-side search over name and description. */
+  readonly visible = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const all = this.projects() ?? [];
+    return q
+      ? all.filter((p) => `${p.name} ${p.description ?? ''}`.toLowerCase().includes(q))
+      : all;
+  });
+  readonly columns: DataColumn<Project>[] = [
+    { key: 'name', header: 'Name', kind: 'primary' },
+    { key: 'description', header: 'Description' },
+    { key: 'actions', header: 'Actions', kind: 'actions' },
+  ];
+  readonly dialog = new FormDialog<Project>();
 
   openTasks(project: Project) {
     this.store.selectProject(project.id);
@@ -90,15 +124,11 @@ export class ProjectsComponent {
   }
 
   save(project: NewProject) {
-    if (this.saving()) return;
-    this.saving.set(true);
-    const editing = this.editing();
-    const request$ = editing
-      ? this.store.updateProject(editing.id, project.name, project.description)
-      : this.store.createProject(project.name, project.description);
-    request$.subscribe((ok) => {
-      this.saving.set(false);
-      if (ok) this.closeModal();
-    });
+    const editing = this.dialog.editing();
+    this.dialog.submit(
+      editing
+        ? this.store.updateProject(editing.id, project.name, project.description)
+        : this.store.createProject(project.name, project.description),
+    );
   }
 }

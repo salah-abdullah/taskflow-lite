@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Profile, Project } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
+import { DataPageComponent } from '../../shared/data-page/data-page.component';
 import { ProjectCardComponent } from '../projects/project-card.component';
 import { StatsBarComponent } from './components/stats-bar.component';
 import { DashboardStore, Stats } from './dashboard.store';
@@ -13,7 +14,7 @@ const RECENT_PROJECTS = 6;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, StatsBarComponent, ProjectCardComponent],
+  imports: [AsyncPipe, RouterLink, DataPageComponent, StatsBarComponent, ProjectCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .grid {
@@ -33,38 +34,33 @@ const RECENT_PROJECTS = 6;
     }
   `,
   template: `
-    <div class="page-head">
-      <div class="titles">
-        <h1>{{ greeting() }}</h1>
-        <p>{{ summary() }}</p>
-      </div>
-    </div>
-
-    @if (error()) {
-      <div class="card card-pad" role="alert">Could not load your overview.</div>
-    } @else if (stats(); as s) {
-      <app-stats-bar [stats]="s" />
-    }
-
-    <section aria-labelledby="recent-title">
-      <div class="section-head">
-        <h2 id="recent-title">Your projects</h2>
-        <a routerLink="/projects" class="btn btn-ghost btn-sm">View all</a>
-      </div>
-      @if (projects$ | async; as projects) {
-        @if (projects.length) {
-          <div class="grid" style="margin-top: 12px">
-            @for (p of recent(projects); track p.id) {
-              <app-project-card [project]="p" (open)="openTasks(p)" />
-            }
-          </div>
-        } @else {
-          <p class="muted" style="margin-top: 12px">
-            No projects yet. <a routerLink="/projects">Create your first project.</a>
-          </p>
-        }
+    <app-data-page [title]="greeting()" [subtitle]="summary()">
+      @if (error()) {
+        <div class="card card-pad" role="alert">Could not load your overview.</div>
+      } @else if (stats(); as s) {
+        <app-stats-bar pageSummary [stats]="s" />
       }
-    </section>
+
+      <section aria-labelledby="recent-title">
+        <div class="section-head">
+          <h2 id="recent-title">Your projects</h2>
+          <a routerLink="/projects" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        @if (projects$ | async; as projects) {
+          @if (projects.length) {
+            <div class="grid" style="margin-top: 12px">
+              @for (p of recent(projects); track p.id) {
+                <app-project-card [project]="p" (open)="openTasks(p)" />
+              }
+            </div>
+          } @else {
+            <p class="muted" style="margin-top: 12px">
+              No projects yet. <a routerLink="/projects">Create your first project.</a>
+            </p>
+          }
+        }
+      </section>
+    </app-data-page>
   `,
 })
 export class DashboardComponent {
