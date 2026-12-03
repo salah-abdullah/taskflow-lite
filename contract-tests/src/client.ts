@@ -36,16 +36,41 @@ export async function call(
   return { status: res.status, body: parsed, headers: res.headers };
 }
 
+/**
+ * The general budget is 100 requests/min per IP, and a full run sends more than that to one
+ * backend. When a non-auth request is limited, wait for the window and retry instead of failing
+ * a test that has nothing to do with rate limiting. /auth/* is never retried: those budgets are
+ * tested on purpose (auth.test.ts, ratelimit.test.ts).
+ */
+async function callWithBudget(
+  baseUrl: string,
+  method: string,
+  path: string,
+  opts: CallOptions,
+): Promise<Res> {
+  let res = await call(baseUrl, method, path, opts);
+  for (
+    let attempt = 0;
+    attempt < 2 && res.status === 429 && !path.startsWith('/auth/');
+    attempt++
+  ) {
+    const wait = Math.min(Number(res.headers.get('retry-after')) || 5, 65);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await call(baseUrl, method, path, opts);
+  }
+  return res;
+}
+
 /** Bound to one backend so tests read `api.get('/projects', token)`. */
 export function createApi(baseUrl: string) {
   return {
     baseUrl,
-    get: (path: string, token?: string) => call(baseUrl, 'GET', path, { token }),
+    get: (path: string, token?: string) => callWithBudget(baseUrl, 'GET', path, { token }),
     post: (path: string, body?: unknown, token?: string) =>
-      call(baseUrl, 'POST', path, { token, body }),
+      callWithBudget(baseUrl, 'POST', path, { token, body }),
     patch: (path: string, body: unknown, token?: string) =>
-      call(baseUrl, 'PATCH', path, { token, body }),
-    delete: (path: string, token?: string) => call(baseUrl, 'DELETE', path, { token }),
+      callWithBudget(baseUrl, 'PATCH', path, { token, body }),
+    delete: (path: string, token?: string) => callWithBudget(baseUrl, 'DELETE', path, { token }),
   };
 }
 export type Api = ReturnType<typeof createApi>;
