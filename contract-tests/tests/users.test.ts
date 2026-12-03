@@ -1,5 +1,5 @@
 import { describe, expect, inject, it } from 'vitest';
-import { createApi } from '../src/client';
+import { createApi, uniqueEmail } from '../src/client';
 import { expectError } from '../src/assertions';
 
 const fx = inject('fixtures');
@@ -43,5 +43,44 @@ describe(`[${fx.backend}] users`, () => {
 
   it('401 without a token', async () => {
     expectError(await api.get('/users/me'), 401);
+  });
+
+  // Every request counts against the 100/min per-IP budget shared by the whole suite, so these
+  // tests are deliberately few and each asserts as much as one call allows.
+  describe('PATCH /users/me', () => {
+    it('updates the name and returns the full profile', async () => {
+      const res = await api.patch('/users/me', { name: 'Renamed User' }, A);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        id: fx.a.id,
+        name: 'Renamed User',
+        email: fx.a.email.toLowerCase(),
+        role: 'USER',
+        stats: { projects: expect.any(Number) },
+      });
+    });
+
+    it('changes the email (lower-cased), rejects a taken one, then restores', async () => {
+      const next = uniqueEmail('patch').replace('ct-', 'CT-');
+      const changed = await api.patch('/users/me', { email: next }, A);
+      expect(changed.status).toBe(200);
+      expect(changed.body.email).toBe(next.toLowerCase());
+
+      expectError(await api.patch('/users/me', { email: fx.b.email }, A), 409);
+
+      const restored = await api.patch('/users/me', { email: fx.a.email }, A);
+      expect(restored.status).toBe(200);
+      expect(restored.body.email).toBe(fx.a.email.toLowerCase());
+    });
+
+    it('400 for invalid values and for fields that are not editable', async () => {
+      expectError(await api.patch('/users/me', { name: '   ' }, A), 400);
+      expectError(await api.patch('/users/me', { email: 'not-an-email' }, A), 400);
+      expectError(await api.patch('/users/me', { role: 'ADMIN' }, A), 400);
+    });
+
+    it('401 without a token', async () => {
+      expectError(await api.patch('/users/me', { name: 'x' }), 401);
+    });
   });
 });
