@@ -138,6 +138,28 @@ describe(`[${fx.backend}] tasks`, () => {
       expectError(await search('x'.repeat(101)), 400);
     });
 
+    // GET /tasks reuses this fixture so it costs few requests (register/login budget aside,
+    // every endpoint is limited to 100 requests per minute per IP).
+    describe('GET /tasks across projects', () => {
+      it('lists tasks of all my projects, narrows by projectId, and is scoped to the owner', async () => {
+        await api.post(`/projects/${projectId}/tasks`, { title: 'Login form' }, A);
+
+        const all = await api.get('/tasks?search=login&limit=100', A);
+        expectPage(all);
+        expect(all.body.totalItems).toBe(3);
+        const projects = new Set(all.body.items.map((t: { projectId: number }) => t.projectId));
+        expect(projects).toEqual(new Set([pid, projectId]));
+
+        const one = await api.get(`/tasks?projectId=${projectId}&search=login`, A);
+        expect(titles(one)).toEqual(['Login form']);
+
+        const foreign = await api.get('/tasks?search=login', B);
+        expectPage(foreign);
+        expect(foreign.body.totalItems).toBe(0);
+        expectError(await api.get(`/tasks?projectId=${pid}`, B), 404);
+      });
+    });
+
     it("never leaks another user's tasks", async () => {
       expectError(await api.get(`/projects/${pid}/tasks?search=login`, B), 404);
     });
