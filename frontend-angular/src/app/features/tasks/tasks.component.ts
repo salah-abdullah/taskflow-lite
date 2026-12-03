@@ -1,31 +1,27 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { combineLatest, startWith } from 'rxjs';
-import { Project, Task, TaskStatus } from '../../core/models/taskflow.models';
-import { DashboardStore } from '../dashboard/dashboard.store';
+import { combineLatest, map, startWith } from 'rxjs';
+import { Project, Task, TaskPriority, TaskStatus } from '../../core/models/taskflow.models';
+import { DashboardStore, ViewMode } from '../dashboard/dashboard.store';
 import { EmptyProjectsComponent } from '../dashboard/components/empty-projects.component';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../dashboard/components/options';
 import {
   NewProject,
   ProjectFormModalComponent,
 } from '../dashboard/components/project-form-modal.component';
-import { ProjectHeaderComponent } from '../dashboard/components/project-header.component';
-import { StatsBarComponent } from '../dashboard/components/stats-bar.component';
 import { TaskBoardComponent } from '../dashboard/components/task-board.component';
-import { TaskFiltersComponent } from '../dashboard/components/task-filters.component';
 import { NewTask, TaskFormModalComponent } from '../dashboard/components/task-form-modal.component';
 import { TaskListComponent } from '../dashboard/components/task-list.component';
-import { TaskToolbarComponent } from '../dashboard/components/task-toolbar.component';
+import { DataPageComponent, FilterGroup } from '../../shared/data-page/data-page.component';
+import { FormDialog } from '../../shared/data-page/form-dialog';
 
-/** Tasks of the selected project: stats, filters, list/board and the task/project forms. */
+/** Tasks of all projects: search, filters (project, status, priority), list/board, task form. */
 @Component({
   selector: 'app-tasks',
   standalone: true,
   imports: [
     AsyncPipe,
-    ProjectHeaderComponent,
-    StatsBarComponent,
-    TaskToolbarComponent,
-    TaskFiltersComponent,
+    DataPageComponent,
     TaskListComponent,
     TaskBoardComponent,
     EmptyProjectsComponent,
@@ -33,90 +29,84 @@ import { TaskToolbarComponent } from '../dashboard/components/task-toolbar.compo
     ProjectFormModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .picker {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .picker select {
-      width: auto;
-      min-width: 180px;
-      max-width: 100%;
-    }
-  `,
   template: `
     @if (vm$ | async; as vm) {
-      @if (vm.project; as proj) {
-        <label class="picker">
-          <span class="muted">Project</span>
-          <select aria-label="Project" (change)="store.selectProject(+$any($event.target).value)">
-            @for (p of vm.projects; track p.id) {
-              <option [value]="p.id" [selected]="p.id === proj.id">{{ p.name }}</option>
-            }
-          </select>
-        </label>
-        <app-task-toolbar
+      @if (vm.projects?.length === 0) {
+        <app-empty-projects (create)="projectDialog.show()" />
+      } @else if (vm.projects) {
+        <app-data-page
+          title="Tasks"
+          subtitle="Tasks of all your projects. Filter by project, status or priority."
+          createLabel="New task"
+          searchPlaceholder="Search tasks…"
           [search]="store.search$.value"
-          [view]="vm.view"
+          [filters]="vm.filters"
+          (create)="taskDialog.show()"
           (searchChange)="store.search$.next($event)"
-          (viewChange)="store.setView($event)"
-        />
-        <app-project-header
-          [project]="proj"
-          (newTask)="openModal('task')"
-          (edit)="editProject(proj)"
-        />
-        <app-stats-bar [stats]="vm.stats" />
-        <app-task-filters
-          [view]="vm.view"
-          [status]="vm.status"
-          [priority]="vm.priority"
-          (statusChange)="store.setStatus($event)"
-          (priorityChange)="store.setPriority($event)"
-        />
+          (filterChange)="onFilter($event)"
+        >
+          <div pageToolbar class="seg-view" role="group" aria-label="View mode">
+            <button
+              type="button"
+              [class.active]="vm.view === 'list'"
+              (click)="store.setView('list')"
+            >
+              <svg viewBox="0 0 24 24" class="ico">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+              List
+            </button>
+            <button
+              type="button"
+              [class.active]="vm.view === 'board'"
+              (click)="store.setView('board')"
+            >
+              <svg viewBox="0 0 24 24" class="ico">
+                <rect x="3" y="3" width="5" height="18" rx="1" />
+                <rect x="10" y="3" width="5" height="12" rx="1" />
+                <rect x="17" y="3" width="4" height="8" rx="1" />
+              </svg>
+              Board
+            </button>
+          </div>
 
-        @if (vm.view === 'list') {
-          <app-task-list
-            [list]="vm.list"
-            (move)="move($event.task, $event.status)"
-            (edit)="editTask($event)"
-            (remove)="remove($event, vm.list.items.length)"
-            (pageChange)="store.setPage($event)"
-          />
-        } @else {
-          <app-task-board
-            [board]="vm.board"
-            (move)="move($event.task, $event.status)"
-            (edit)="editTask($event)"
-            (remove)="remove($event, 0)"
-          />
-        }
-
-        <button class="fab" type="button" (click)="openModal('task')" aria-label="New task">
-          <svg viewBox="0 0 24 24" class="ico"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-      } @else if (vm.projects !== null) {
-        <app-empty-projects (create)="openModal('project')" />
+          @if (vm.view === 'list') {
+            <app-task-list
+              [list]="vm.list"
+              [projectNames]="vm.projectNames"
+              (move)="move($event.task, $event.status)"
+              (edit)="taskDialog.show($event)"
+              (remove)="remove($event, vm.list.items.length)"
+              (pageChange)="store.setPage($event)"
+            />
+          } @else {
+            <app-task-board
+              [board]="vm.board"
+              (move)="move($event.task, $event.status)"
+              (edit)="taskDialog.show($event)"
+              (remove)="remove($event, 0)"
+            />
+          }
+        </app-data-page>
       }
 
-      @switch (modal()) {
-        @case ('task') {
-          <app-task-form-modal
-            [task]="editingTask()"
-            [saving]="saving()"
-            (save)="saveTask(vm.project, $event)"
-            (closed)="closeModal()"
-          />
-        }
-        @case ('project') {
-          <app-project-form-modal
-            [project]="editingProject()"
-            [saving]="saving()"
-            (save)="saveProject($event)"
-            (closed)="closeModal()"
-          />
-        }
+      @if (taskDialog.open() && vm.projects) {
+        <app-task-form-modal
+          [task]="taskDialog.editing()"
+          [projects]="vm.projects"
+          [defaultProjectId]="vm.projectId"
+          [saving]="taskDialog.saving()"
+          (save)="saveTask($event)"
+          (closed)="taskDialog.close()"
+        />
+      }
+      @if (projectDialog.open()) {
+        <app-project-form-modal
+          [project]="projectDialog.editing()"
+          [saving]="projectDialog.saving()"
+          (save)="saveProject($event)"
+          (closed)="projectDialog.close()"
+        />
       }
     }
   `,
@@ -124,23 +114,65 @@ import { TaskToolbarComponent } from '../dashboard/components/task-toolbar.compo
 export class TasksComponent {
   readonly store = inject(DashboardStore);
 
-  readonly modal = signal<'task' | 'project' | null>(null);
-  readonly saving = signal(false);
-  /** Set while a form modal is editing an existing record (null = creating). */
-  readonly editingTask = signal<Task | null>(null);
-  readonly editingProject = signal<Project | null>(null);
+  readonly taskDialog = new FormDialog<Task>();
+  readonly projectDialog = new FormDialog<Project>();
 
   /** One view-model stream for the whole template (a single async subscription). */
   readonly vm$ = combineLatest({
     projects: this.store.projects$.pipe(startWith(null as Project[] | null)),
-    project: this.store.selectedProject$.pipe(startWith(null as Project | null)),
-    stats: this.store.stats$,
+    projectId: this.store.selectedId$,
     list: this.store.list$,
     board: this.store.board$,
     view: this.store.view$,
     status: this.store.status$,
     priority: this.store.priority$,
-  });
+  }).pipe(
+    map((vm) => ({
+      ...vm,
+      projectNames: Object.fromEntries((vm.projects ?? []).map((p) => [p.id, p.name])),
+      filters: this.filtersFor(vm.projects ?? [], vm.projectId, vm.view, vm.status, vm.priority),
+    })),
+  );
+
+  private filtersFor(
+    projects: Project[],
+    projectId: number | null,
+    view: ViewMode,
+    status: TaskStatus | '',
+    priority: TaskPriority | '',
+  ): FilterGroup[] {
+    const groups: FilterGroup[] = [];
+    if (projects.length > 1) {
+      groups.push({
+        key: 'project',
+        allLabel: 'All projects',
+        value: projectId === null ? '' : String(projectId),
+        options: projects.map((p) => ({ value: String(p.id), label: p.name })),
+      });
+    }
+    // The board always shows every status, so only the list gets a status filter.
+    if (view === 'list') {
+      groups.push({
+        key: 'status',
+        allLabel: 'All statuses',
+        value: status,
+        options: STATUS_OPTIONS,
+      });
+    }
+    groups.push({
+      key: 'priority',
+      allLabel: 'All priorities',
+      value: priority,
+      options: PRIORITY_OPTIONS,
+    });
+    return groups;
+  }
+
+  onFilter(e: { key: string; value: string }) {
+    if (e.key === 'project') this.store.selectProject(e.value ? Number(e.value) : null);
+    else if (e.key === 'status') this.store.setStatus(e.value as TaskStatus | '');
+    else this.store.setPriority(e.value as TaskPriority | '');
+  }
 
   move(task: Task, status: TaskStatus) {
     this.store.moveTask(task, status);
@@ -150,51 +182,16 @@ export class TasksComponent {
     if (confirm(`Delete task "${task.title}"?`)) this.store.deleteTask(task, itemsOnPage);
   }
 
-  // ---- modal ----
-  openModal(kind: 'task' | 'project') {
-    this.modal.set(kind);
-  }
-
-  editTask(task: Task) {
-    this.editingTask.set(task);
-    this.openModal('task');
-  }
-
-  editProject(project: Project) {
-    this.editingProject.set(project);
-    this.openModal('project');
-  }
-
-  closeModal() {
-    this.modal.set(null);
-    this.editingTask.set(null);
-    this.editingProject.set(null);
-    this.saving.set(false);
-  }
-
-  saveTask(project: Project | null, task: NewTask) {
-    const editing = this.editingTask();
-    if ((!editing && !project) || this.saving()) return;
-    this.saving.set(true);
-    const request$ = editing
-      ? this.store.updateTask(editing.id, task.title, task.description, task.priority)
-      : this.store.createTask(project!.id, task.title, task.description, task.priority);
-    request$.subscribe((ok) => {
-      this.saving.set(false);
-      if (ok) this.closeModal();
-    });
+  saveTask(task: NewTask) {
+    const editing = this.taskDialog.editing();
+    this.taskDialog.submit(
+      editing
+        ? this.store.updateTask(editing.id, task.title, task.description, task.priority)
+        : this.store.createTask(task.projectId, task.title, task.description, task.priority),
+    );
   }
 
   saveProject(project: NewProject) {
-    if (this.saving()) return;
-    this.saving.set(true);
-    const editing = this.editingProject();
-    const request$ = editing
-      ? this.store.updateProject(editing.id, project.name, project.description)
-      : this.store.createProject(project.name, project.description);
-    request$.subscribe((ok) => {
-      this.saving.set(false);
-      if (ok) this.closeModal();
-    });
+    this.projectDialog.submit(this.store.createProject(project.name, project.description));
   }
 }

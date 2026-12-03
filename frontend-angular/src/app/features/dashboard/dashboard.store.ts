@@ -58,7 +58,6 @@ const EMPTY_BOARD: BoardState = {
   projectId: null,
   columns: { TODO: [], IN_PROGRESS: [], DONE: [] },
 };
-const EMPTY_STATS: Stats = { TODO: 0, IN_PROGRESS: 0, DONE: 0, total: 0, percent: 0 };
 const VIEW_KEY = 'taskflow_view';
 
 /**
@@ -72,6 +71,7 @@ export class DashboardStore {
   private readonly destroyRef = inject(DestroyRef);
 
   // ---- inputs ----
+  /** Project filter of the task views; null = tasks of all projects. */
   readonly selectedId$ = new BehaviorSubject<number | null>(null);
   readonly status$ = new BehaviorSubject<TaskStatus | ''>('');
   readonly priority$ = new BehaviorSubject<TaskPriority | ''>('');
@@ -107,42 +107,11 @@ export class DashboardStore {
       ),
     ),
     tap((items) => {
+      // the filtered project was deleted (or is gone): fall back to all projects
       const current = this.selectedId$.value;
-      if (items.length && (current === null || !items.some((p) => p.id === current))) {
-        this.selectedId$.next(items[0].id);
-      }
+      if (current !== null && !items.some((p) => p.id === current)) this.selectedId$.next(null);
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  readonly selectedProject$: Observable<Project | null> = combineLatest([
-    this.projects$,
-    this.selectedId$,
-  ]).pipe(map(([projects, id]) => projects.find((p) => p.id === id) ?? null));
-
-  // ---- stats: true per-status totals from the server (limit=1 -> we only read totalItems) ----
-  readonly stats$: Observable<Stats> = combineLatest([this.selectedId$, this.refreshTasks$]).pipe(
-    debounceTime(0),
-    switchMap(([id]) => {
-      if (id === null) return of(EMPTY_STATS);
-      return forkJoin(
-        STATUSES.map((s) => this.api.getTasks(id, { status: s, page: 1, limit: 1 })),
-      ).pipe(
-        map(([todo, prog, done]) => {
-          const [t, p, d] = [todo.totalItems, prog.totalItems, done.totalItems];
-          const total = t + p + d;
-          return {
-            TODO: t,
-            IN_PROGRESS: p,
-            DONE: d,
-            total,
-            percent: total ? Math.round((d / total) * 100) : 0,
-          };
-        }),
-        catchError(() => of(EMPTY_STATS)),
-      );
-    }),
-    startWith(EMPTY_STATS),
   );
 
   // ---- list view (paged, filtered on the server) ----
@@ -174,7 +143,7 @@ export class DashboardStore {
   }
 
   // ---- commands ----
-  selectProject(id: number) {
+  selectProject(id: number | null) {
     this.selectedId$.next(id);
     this.page$.next(1);
   }
@@ -196,10 +165,7 @@ export class DashboardStore {
 
   createProject(name: string, description: string): Observable<boolean> {
     return this.api.createProject({ name, description: description || undefined }).pipe(
-      tap((created) => {
-        this.refreshProjects$.next();
-        this.selectProject(created.id);
-      }),
+      tap(() => this.refreshProjects$.next()),
       map(() => true),
       catchError(() => this.failWith('Could not create the project', false)),
     );
@@ -272,9 +238,8 @@ export class DashboardStore {
     ]).pipe(
       debounceTime(0), // coalesce "reset page + change filter" into one request
       switchMap(([id, status, priority, search, page]) => {
-        if (id === null) return of(EMPTY_LIST);
         const loading: ListState = { ...EMPTY_LIST, loading: true, projectId: id };
-        return this.api.getTasks(id, { status, priority, search, page, limit: 10 }).pipe(
+        return this.api.getTasks({ projectId: id, status, priority, search, page, limit: 10 }).pipe(
           map((res): ListState => ({
             loading: false,
             projectId: id,
@@ -302,11 +267,10 @@ export class DashboardStore {
     return combineLatest([this.selectedId$, this.priority$, this.query$, this.refreshTasks$]).pipe(
       debounceTime(0),
       switchMap(([id, priority, search]) => {
-        if (id === null) return of(EMPTY_BOARD);
         const loading: BoardState = { ...EMPTY_BOARD, loading: true, projectId: id };
         return forkJoin(
           STATUSES.map((s) =>
-            this.api.getTasks(id, { status: s, priority, search, page: 1, limit: 100 }),
+            this.api.getTasks({ projectId: id, status: s, priority, search, page: 1, limit: 100 }),
           ),
         ).pipe(
           map(([todo, prog, done]): BoardState => ({

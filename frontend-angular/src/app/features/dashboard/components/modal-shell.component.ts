@@ -21,11 +21,7 @@ let nextId = 0;
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="modal-backdrop"
-      role="presentation"
-      (click)="$event.target === $event.currentTarget && closed.emit()"
-    >
+    <div class="modal-backdrop" role="presentation" (click)="onBackdropClick($event)">
       <div
         #dialog
         class="modal"
@@ -67,6 +63,14 @@ export class ModalShellComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     // Return focus to whatever opened the dialog.
     this.opener?.focus?.();
+  }
+
+  /**
+   * A method, not an inline `a && b`: Angular calls preventDefault() when a template handler
+   * evaluates to false, which cancelled the Save button's form submit for clicks inside the dialog.
+   */
+  onBackdropClick(event: Event) {
+    if (event.target === event.currentTarget) this.closed.emit();
   }
 
   @HostListener('document:keydown.escape')

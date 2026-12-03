@@ -1,12 +1,13 @@
 import { Component, OnInit, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Task, TaskPriority } from '../../../core/models/taskflow.models';
+import { Project, Task, TaskPriority } from '../../../core/models/taskflow.models';
 import { AutofocusDirective } from './autofocus.directive';
 import { ModalActionsComponent } from './modal-actions.component';
 import { ModalShellComponent } from './modal-shell.component';
 import { PRIORITY_OPTIONS } from './options';
 
 export interface NewTask {
+  projectId: number;
   title: string;
   description: string;
   priority: TaskPriority;
@@ -21,6 +22,20 @@ export interface NewTask {
   template: `
     <app-modal-shell [title]="task() ? 'Edit task' : 'New task'" (closed)="closed.emit()">
       <form (ngSubmit)="submit()" style="display: contents">
+        <label class="field"
+          ><span>Project</span>
+          <select
+            class="select"
+            name="project"
+            [(ngModel)]="projectId"
+            [disabled]="!!task()"
+            required
+          >
+            @for (p of projects(); track p.id) {
+              <option [ngValue]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </label>
         <label class="field"
           ><span>Title</span>
           <input
@@ -53,7 +68,7 @@ export interface NewTask {
         </div>
         <app-modal-actions
           [saving]="saving()"
-          [disabled]="saving() || !title.trim()"
+          [disabled]="saving() || !title.trim() || projectId === null"
           (cancelled)="closed.emit()"
         />
       </form>
@@ -63,18 +78,27 @@ export interface NewTask {
 export class TaskFormModalComponent implements OnInit {
   /** When set, the modal edits this task instead of creating a new one. */
   readonly task = input<Task | null>(null);
+  /** Projects the task can be added to. */
+  readonly projects = input<Project[]>([]);
+  /** Preselected project when creating (e.g. the one the list is filtered to). */
+  readonly defaultProjectId = input<number | null>(null);
   readonly saving = input(false);
   readonly save = output<NewTask>();
   readonly closed = output<void>();
   readonly priorities = PRIORITY_OPTIONS;
 
+  projectId: number | null = null;
   title = '';
   description = '';
   priority: TaskPriority = 'MEDIUM';
 
   ngOnInit() {
     const t = this.task();
-    if (!t) return;
+    if (!t) {
+      this.projectId = this.defaultProjectId() ?? this.projects()[0]?.id ?? null;
+      return;
+    }
+    this.projectId = t.projectId;
     this.title = t.title;
     this.description = t.description ?? '';
     this.priority = t.priority;
@@ -82,7 +106,12 @@ export class TaskFormModalComponent implements OnInit {
 
   submit() {
     const title = this.title.trim();
-    if (!title || this.saving()) return;
-    this.save.emit({ title, description: this.description.trim(), priority: this.priority });
+    if (!title || this.projectId === null || this.saving()) return;
+    this.save.emit({
+      projectId: this.projectId,
+      title,
+      description: this.description.trim(),
+      priority: this.priority,
+    });
   }
 }

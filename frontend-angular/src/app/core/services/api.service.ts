@@ -41,9 +41,11 @@ export class ApiService {
     return this.http.patch<Project>(`${this.config.baseUrl()}/projects/${projectId}`, payload);
   }
 
+  /** Tasks of every project the caller can see; `projectId` narrows it to one project. */
+  /** Tasks of every project the caller can see; projectId narrows it to one project. */
   getTasks(
-    projectId: number,
     options: {
+      projectId?: number | null;
       status?: TaskStatus | '';
       priority?: TaskPriority | '';
       search?: string;
@@ -52,13 +54,11 @@ export class ApiService {
     } = {},
   ) {
     let params = new HttpParams().set('page', options.page ?? 1).set('limit', options.limit ?? 10);
+    if (options.projectId) params = params.set('projectId', options.projectId);
     if (options.status) params = params.set('status', options.status);
     if (options.priority) params = params.set('priority', options.priority);
     if (options.search) params = params.set('search', options.search);
-    return this.http.get<PagedResponse<Task>>(
-      `${this.config.baseUrl()}/projects/${projectId}/tasks`,
-      { params },
-    );
+    return this.http.get<PagedResponse<Task>>(this.config.baseUrl() + '/tasks', { params });
   }
 
   createTask(projectId: number, payload: CreateTaskRequest) {
