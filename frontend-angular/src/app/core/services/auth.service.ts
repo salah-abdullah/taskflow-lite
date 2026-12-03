@@ -1,11 +1,32 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { finalize, Observable, shareReplay, tap } from 'rxjs';
-import { AuthTokenResponse, LoginRequest, RegisterRequest } from '../models/taskflow.models';
+import {
+  AuthTokenResponse,
+  LoginRequest,
+  RegisterRequest,
+  UserRole,
+} from '../models/taskflow.models';
 import { RuntimeConfigService } from './runtime-config.service';
 
 const TOKEN_KEY = 'taskflow_token';
 const REFRESH_TOKEN_KEY = 'taskflow_refresh_token';
+
+interface TokenClaims {
+  sub?: string;
+  role?: UserRole;
+}
+
+function decodeClaims(token: string | null): TokenClaims | null {
+  try {
+    const payload = token?.split('.')[1];
+    if (!payload) return null;
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '='))) as TokenClaims;
+  } catch {
+    return null;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -13,6 +34,14 @@ export class AuthService {
   private readonly config = inject(RuntimeConfigService);
 
   readonly token = signal<string | null>(localStorage.getItem(TOKEN_KEY));
+  /** Claims of the current access token (display only: the APIs verify the signature). */
+  private readonly claims = computed(() => decodeClaims(this.token()));
+  readonly userId = computed(() => {
+    const sub = Number(this.claims()?.sub);
+    return Number.isFinite(sub) ? sub : null;
+  });
+  readonly role = computed<UserRole | null>(() => this.claims()?.role ?? null);
+  readonly isAdmin = computed(() => this.role() === 'ADMIN');
   private refreshToken: string | null = localStorage.getItem(REFRESH_TOKEN_KEY);
   private refreshInFlight: Observable<AuthTokenResponse> | null = null;
 

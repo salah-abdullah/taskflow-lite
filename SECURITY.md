@@ -44,7 +44,7 @@ Infrastructure and pipeline:
 | API2 Broken authentication | Mitigated: short-lived tokens, rotation + replay detection, rate limits. Gap: no per-account lockout (see below) |
 | API3 Broken object property-level authorization | Mitigated: explicit response DTOs (no password hash), unknown request fields rejected |
 | API4 Unrestricted resource consumption | Mitigated: rate limits, page size capped at 100, field length limits. Limits are per instance |
-| API5 Broken function-level authorization | Mitigated: role guard / method security; there is no admin-creation endpoint |
+| API5 Broken function-level authorization | Mitigated: role guard / method security. `GET /users` and `PATCH /users/:id/role` are admin-only (403 otherwise, covered by contract tests); registration always creates `USER`, `PATCH /users/me` rejects `role`, and an admin cannot change their own role (so one always remains). The first admin comes from `ADMIN_EMAIL`/`ADMIN_PASSWORD` at startup |
 | API6 Unrestricted access to sensitive business flows | Partly: registration is rate limited, no CAPTCHA or email verification |
 | API7 Server-side request forgery | Not applicable: the APIs make no outbound requests from user input |
 | API8 Security misconfiguration | Mitigated: hardened headers, no default secrets, restricted CORS, docs switchable |
@@ -59,7 +59,7 @@ These are documented rather than hidden. Each is a candidate for future work.
 2. **Rate limiting is per client IP and in memory.** Behind a reverse proxy all clients share one IP until trusted-proxy handling is added, and limits are per instance (a shared store such as Redis would fix this).
 3. **No per-account lockout or progressive delay.** A distributed attack against one account is not slowed by the per-IP limit.
 4. **One `JWT_SECRET` is shared by both backends** so tokens are interchangeable. Compromising either backend compromises both. Asymmetric signing would avoid this.
-5. **Role and account changes take effect only when the access token expires** (up to 15 minutes), because the role is carried in the token.
+5. **Role and account changes take effect only when the access token expires** (up to 15 minutes), because the role is carried in the token. This includes taking admin rights away: a demoted admin keeps admin access until their current access token expires.
 6. **The applications connect to Postgres as the database owner**, since both run schema migrations. A split between a migration user and a least-privilege runtime user is a future improvement.
 7. **The UI container serves plain HTTP.** HSTS and TLS are expected to be added by a reverse proxy in a real deployment.
 8. **No email verification or password reset**, and no password-strength rules beyond length (8 to 72).

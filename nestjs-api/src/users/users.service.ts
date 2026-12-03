@@ -1,10 +1,18 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { Project } from '../projects/entities/project.entity';
 import { AuthUser } from '../projects/projects.service';
 import { Task, TaskStatus } from '../tasks/entities/task.entity';
+import { ListUsersDto } from './dto/list-users.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateRoleDto } from './dto/update-role.dto';
 import { User } from './entities/user.entity';
 
 @Injectable()
@@ -32,6 +40,55 @@ export class UsersService {
     if (dto.name !== undefined) user.name = dto.name;
     await this.userRepo.save(user);
     return this.getProfile(currentUser);
+  }
+
+  /** Admin only (enforced by the controller): paged list of all users, never with credentials. */
+  async findAll(filter: ListUsersDto) {
+    const page = filter.page ?? 1;
+    const limit = filter.limit ?? 10;
+    const base: FindOptionsWhere<User> = filter.role ? { role: filter.role } : {};
+
+    let where: FindOptionsWhere<User> | FindOptionsWhere<User>[] = base;
+    if (filter.search) {
+      // Escape LIKE wildcards so the user's text is matched literally.
+      const pattern = `%${filter.search.replace(/[\\%_]/g, '\\$&')}%`;
+      where = [
+        { ...base, name: ILike(pattern) },
+        { ...base, email: ILike(pattern) },
+      ];
+    }
+
+    const [users, totalItems] = await this.userRepo.findAndCount({
+      where,
+      order: { id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return {
+      items: users.map((u) => this.toResponse(u)),
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+    };
+  }
+
+  /**
+   * Admin only. Admins cannot change their own role, so at least one admin always remains. The
+   * target's current access token keeps the old role until it expires (it is carried in the JWT).
+   */
+  async updateRole(currentUser: AuthUser, id: number, dto: UpdateRoleDto) {
+    if (id === currentUser.id) {
+      throw new BadRequestException('You cannot change your own role');
+    }
+    const user = await this.userRepo.findOne({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+    user.role = dto.role;
+    return this.toResponse(await this.userRepo.save(user));
+  }
+
+  private toResponse(user: User) {
+    return { id: user.id, name: user.name, email: user.email, role: user.role };
   }
 
   /** The caller's own profile. Stats cover projects they own, for admins too. */
