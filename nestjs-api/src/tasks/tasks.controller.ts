@@ -21,6 +21,7 @@ import { AuthUser } from '../projects/projects.service';
 import { UserRole } from '../users/entities/user.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { FilterTasksDto } from './dto/filter-tasks.dto';
+import { ListTasksDto } from './dto/list-tasks.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
 
@@ -31,6 +32,11 @@ import { TasksService } from './tasks.service';
 @Roles(UserRole.USER, UserRole.ADMIN)
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
+
+  @Get('tasks')
+  findAll(@Query() filter: ListTasksDto, @Req() req: { user: AuthUser }) {
+    return this.tasksService.findAll(filter, req.user);
+  }
 
   @Get('projects/:projectId/tasks')
   findByProject(
