@@ -2,6 +2,7 @@ package com.example.taskflow.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -18,6 +19,8 @@ public class AuthDtos {
   public record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {}
 
   public record UserResponse(Long id, String name, String email, User.Role role) {}
+
+  public record UpdateRoleRequest(@NotNull User.Role role) {}
 
   /** Both fields optional (partial update); when present they must be valid. */
   public record UpdateProfileRequest(
