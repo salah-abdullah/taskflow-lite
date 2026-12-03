@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { describe, expect, inject, it } from 'vitest';
-import { createApi } from '../src/client';
+import { call, createApi } from '../src/client';
 import { expectError } from '../src/assertions';
 
 // Keep this file's request count low: on the Spring API every non-auth request shares one
@@ -40,7 +40,7 @@ describe(`[${fx.backend}] security`, () => {
     });
 
     it('a non-Bearer Authorization scheme', async () => {
-      const res = await fetch(`${fx.baseUrl}/projects`, {
+      const res = await call(fx.baseUrl, 'GET', '/projects', {
         headers: { authorization: `Basic ${Buffer.from('a:b').toString('base64')}` },
       });
       expect(res.status).toBe(401);
