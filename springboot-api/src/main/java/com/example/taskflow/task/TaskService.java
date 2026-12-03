@@ -42,13 +42,42 @@ public class TaskService {
       int limit,
       AuthUser currentUser) {
     projectService.findAccessible(projectId, currentUser);
+    return list(projectId, null, status, priority, search, page, limit);
+  }
+
+  /** All tasks the caller may see (admins: everyone's), optionally narrowed to one project. */
+  public PagedResponse<TaskResponse> findAll(
+      Long projectId,
+      Task.Status status,
+      Task.Priority priority,
+      String search,
+      int page,
+      int limit,
+      AuthUser currentUser) {
+    if (projectId != null) {
+      projectService.findAccessible(projectId, currentUser);
+      return list(projectId, null, status, priority, search, page, limit);
+    }
+    // Ownership is part of the query, like everywhere else.
+    Long ownerId = currentUser.isAdmin() ? null : currentUser.id();
+    return list(null, ownerId, status, priority, search, page, limit);
+  }
+
+  private PagedResponse<TaskResponse> list(
+      Long projectId,
+      Long ownerId,
+      Task.Status status,
+      Task.Priority priority,
+      String search,
+      int page,
+      int limit) {
     int safePage = Math.max(1, page);
     int safeLimit = Math.min(Math.max(1, limit), 100);
     Pageable pageable = PageRequest.of(safePage - 1, safeLimit, Sort.by("id").ascending());
 
     Page<Task> taskPage =
-        taskRepository.findFilteredByProject(
-            projectId, status, priority, searchPattern(search), pageable);
+        taskRepository.findFiltered(
+            projectId, ownerId, status, priority, searchPattern(search), pageable);
     List<TaskResponse> items = taskPage.getContent().stream().map(TaskResponse::from).toList();
     return PagedResponse.from(taskPage, items);
   }

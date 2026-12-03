@@ -22,6 +22,18 @@ public class TaskController {
     this.taskService = taskService;
   }
 
+  @GetMapping("/tasks")
+  public PagedResponse<TaskResponse> findAll(
+      @RequestParam(required = false) @Min(1) Long projectId,
+      @RequestParam(required = false) Task.Status status,
+      @RequestParam(required = false) Task.Priority priority,
+      @RequestParam(required = false) @Size(max = 100) String search,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "10") @Min(1) @Max(100) int limit,
+      @AuthenticationPrincipal AuthUser user) {
+    return taskService.findAll(projectId, status, priority, search, page, limit, user);
+  }
+
   @GetMapping("/projects/{projectId}/tasks")
   public PagedResponse<TaskResponse> findByProject(
       @PathVariable Long projectId,
