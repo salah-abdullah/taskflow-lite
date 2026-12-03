@@ -1,13 +1,17 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { Profile } from '../../core/models/taskflow.models';
 
 const RING_RADIUS = 38;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-profile',
   standalone: true,
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .profile {
@@ -22,48 +26,63 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
       flex-wrap: wrap;
       align-items: center;
       gap: 20px;
-      padding: 24px;
+      padding: 28px;
       color: #fff;
-      border-radius: var(--radius);
+      border-radius: calc(var(--radius) + 6px);
       background: var(--grad, var(--primary));
       box-shadow: var(--shadow-lg, var(--shadow));
     }
+    .hero::before,
     .hero::after {
       content: '';
       position: absolute;
-      width: 240px;
-      height: 240px;
       border-radius: 50%;
-      inset-inline-end: -70px;
-      top: -110px;
       background: rgba(255, 255, 255, 0.14);
       pointer-events: none;
     }
+    .hero::before {
+      width: 240px;
+      height: 240px;
+      inset-inline-end: -70px;
+      top: -110px;
+    }
+    .hero::after {
+      width: 160px;
+      height: 160px;
+      inset-inline-start: -50px;
+      bottom: -90px;
+      background: rgba(255, 255, 255, 0.09);
+    }
     .avatar {
-      width: 84px;
-      height: 84px;
+      position: relative;
+      z-index: 1;
+      width: 92px;
+      height: 92px;
       flex: none;
       border-radius: 50%;
       display: grid;
       place-items: center;
-      font-size: 2.2rem;
+      font-size: 2.4rem;
       font-weight: 800;
       background: rgba(255, 255, 255, 0.22);
-      border: 3px solid rgba(255, 255, 255, 0.55);
+      border: 3px solid rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(6px);
     }
     .who {
+      position: relative;
+      z-index: 1;
       flex: 1 1 200px;
       min-width: 0;
     }
     .who h1 {
       margin: 0;
-      font-size: 1.6rem;
+      font-size: 1.7rem;
       letter-spacing: -0.02em;
       overflow-wrap: anywhere;
     }
     .who p {
       margin: 2px 0 10px;
-      opacity: 0.85;
+      opacity: 0.88;
       overflow-wrap: anywhere;
     }
     .role {
@@ -71,7 +90,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.06em;
-      padding: 3px 10px;
+      padding: 3px 12px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.22);
     }
@@ -81,6 +100,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
       height: 96px;
       flex: none;
       z-index: 1;
+      margin-bottom: 14px;
     }
     .ring svg {
       width: 100%;
@@ -115,28 +135,81 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
       opacity: 0.85;
     }
 
-    .tiles {
+    .pf-stats {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
     }
     @media (min-width: 700px) {
-      .tiles {
+      .pf-stats {
         grid-template-columns: repeat(4, 1fr);
       }
     }
-    .tile {
+    .pf-stat {
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 2px;
+      border-inline-start: 4px solid var(--accent, var(--primary));
     }
-    .tile small {
+    .pf-stat small {
       color: var(--muted);
     }
-    .tile b {
+    .pf-stat b {
       font-size: 1.8rem;
       letter-spacing: -0.03em;
+    }
+    .pf-stat.pf-todo {
+      --accent: var(--muted);
+    }
+    .pf-stat.pf-progress {
+      --accent: var(--warning);
+    }
+    .pf-stat.pf-done {
+      --accent: var(--success);
+    }
+
+    .settings {
+      padding: 22px;
+    }
+    .settings h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .settings .hint {
+      margin: 2px 0 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .form-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 700px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .input[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+    .err {
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .saved {
+      color: var(--success);
+      font-weight: 600;
+      font-size: 0.9rem;
     }
 
     .state {
@@ -177,19 +250,84 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
           </div>
         </section>
 
-        <section class="tiles" aria-label="Statistics">
-          <div class="card tile">
+        <section class="pf-stats" aria-label="Statistics">
+          <div class="card pf-stat">
             <small>Projects</small><b>{{ p.stats.projects }}</b>
           </div>
-          <div class="card tile">
+          <div class="card pf-stat pf-todo">
             <small>To do</small><b>{{ p.stats.todo }}</b>
           </div>
-          <div class="card tile">
+          <div class="card pf-stat pf-progress">
             <small>In progress</small><b>{{ p.stats.inProgress }}</b>
           </div>
-          <div class="card tile">
+          <div class="card pf-stat pf-done">
             <small>Done</small><b>{{ p.stats.done }}</b>
           </div>
+        </section>
+
+        <section class="card settings" aria-labelledby="edit-title">
+          <h2 id="edit-title">Personal information</h2>
+          <p class="hint">Update the name and email shown on your account.</p>
+
+          <form novalidate (ngSubmit)="save()">
+            <div class="form-grid">
+              <label class="field">
+                <span>Name</span>
+                <input
+                  class="input"
+                  type="text"
+                  name="name"
+                  autocomplete="name"
+                  maxlength="100"
+                  required
+                  [ngModel]="name()"
+                  (ngModelChange)="name.set($event)"
+                  [attr.aria-invalid]="errors().name ? 'true' : null"
+                  [attr.aria-describedby]="errors().name ? 'err-name' : null"
+                />
+                @if (errors().name; as msg) {
+                  <span class="err" id="err-name" role="alert">{{ msg }}</span>
+                }
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input
+                  class="input"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  maxlength="150"
+                  required
+                  [ngModel]="email()"
+                  (ngModelChange)="email.set($event)"
+                  [attr.aria-invalid]="errors().email ? 'true' : null"
+                  [attr.aria-describedby]="errors().email ? 'err-email' : null"
+                />
+                @if (errors().email; as msg) {
+                  <span class="err" id="err-email" role="alert">{{ msg }}</span>
+                }
+              </label>
+            </div>
+
+            @if (serverError(); as msg) {
+              <p class="err" role="alert">{{ msg }}</p>
+            }
+
+            <div class="actions">
+              <button class="btn btn-primary" type="submit" [disabled]="!canSave()">
+                {{ saving() ? 'Saving…' : 'Save changes' }}
+              </button>
+              <button
+                class="btn btn-ghost"
+                type="button"
+                [disabled]="!dirty() || saving()"
+                (click)="reset()"
+              >
+                Reset
+              </button>
+              <span class="saved" role="status">{{ saved() ? 'Changes saved ✓' : '' }}</span>
+            </div>
+          </form>
         </section>
       } @else {
         <div class="card state" role="status">Loading…</div>
@@ -205,6 +343,14 @@ export class ProfileComponent {
 
   readonly profile = signal<Profile | null>(null);
   readonly error = signal(false);
+
+  readonly name = signal('');
+  readonly email = signal('');
+  readonly saving = signal(false);
+  readonly saved = signal(false);
+  readonly serverError = signal('');
+  private readonly touched = signal(false);
+
   readonly initial = computed(() => (this.profile()?.name.trim()[0] ?? '?').toUpperCase());
   readonly percentDone = computed(() => {
     const s = this.profile()?.stats;
@@ -212,10 +358,74 @@ export class ProfileComponent {
   });
   readonly ringOffset = computed(() => RING_LENGTH * (1 - this.percentDone() / 100));
 
+  readonly dirty = computed(() => {
+    const p = this.profile();
+    return !!p && (this.name().trim() !== p.name || this.email().trim().toLowerCase() !== p.email);
+  });
+  readonly errors = computed(() => {
+    if (!this.touched()) return {} as { name?: string; email?: string };
+    const out: { name?: string; email?: string } = {};
+    if (!this.name().trim()) out.name = 'Name is required';
+    else if (this.name().trim().length > 100) out.name = 'Name must be at most 100 characters';
+    const email = this.email().trim();
+    if (!email) out.email = 'Email is required';
+    else if (!EMAIL_RE.test(email)) out.email = 'Enter a valid email address';
+    return out;
+  });
+  readonly canSave = computed(() => this.dirty() && !this.saving());
+
   constructor() {
     this.api.getProfile().subscribe({
-      next: (p) => this.profile.set(p),
+      next: (p) => this.load(p),
       error: () => this.error.set(true),
     });
+  }
+
+  reset() {
+    const p = this.profile();
+    if (p) this.load(p);
+  }
+
+  save() {
+    this.touched.set(true);
+    this.saved.set(false);
+    this.serverError.set('');
+    const p = this.profile();
+    if (!p || !this.canSave() || Object.keys(this.errors()).length) return;
+
+    // Send only what changed so an unchanged email can never trigger a conflict.
+    const payload: { name?: string; email?: string } = {};
+    const name = this.name().trim();
+    const email = this.email().trim().toLowerCase();
+    if (name !== p.name) payload.name = name;
+    if (email !== p.email) payload.email = email;
+
+    this.saving.set(true);
+    this.api.updateProfile(payload).subscribe({
+      next: (updated) => {
+        this.load(updated);
+        this.saving.set(false);
+        this.saved.set(true);
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.serverError.set(this.messageFor(err));
+      },
+    });
+  }
+
+  private load(p: Profile) {
+    this.profile.set(p);
+    this.name.set(p.name);
+    this.email.set(p.email);
+    this.touched.set(false);
+  }
+
+  private messageFor(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 409) return 'That email is already in use.';
+      if (err.status === 400) return 'Please check the values and try again.';
+    }
+    return 'Could not save your changes. Please try again.';
   }
 }

@@ -69,6 +69,11 @@ export interface Profile {
   stats: ProfileStats;
 }
 
+export interface UpdateProfileRequest {
+  name?: string;
+  email?: string;
+}
+
 export interface PagedResponse<T> {
   items: T[];
   page: number;

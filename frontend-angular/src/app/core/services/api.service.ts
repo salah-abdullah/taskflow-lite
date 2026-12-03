@@ -9,6 +9,7 @@ import {
   Task,
   TaskPriority,
   TaskStatus,
+  UpdateProfileRequest,
   UpdateProjectRequest,
   UpdateTaskRequest,
 } from '../models/taskflow.models';
@@ -21,6 +22,10 @@ export class ApiService {
 
   getProfile() {
     return this.http.get<Profile>(`${this.config.baseUrl()}/users/me`);
+  }
+
+  updateProfile(payload: UpdateProfileRequest) {
+    return this.http.patch<Profile>(`${this.config.baseUrl()}/users/me`, payload);
   }
 
   getProjects(page = 1, limit = 10) {
