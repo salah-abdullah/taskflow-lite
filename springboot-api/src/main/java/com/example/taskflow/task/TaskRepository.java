@@ -9,17 +9,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
+  /** Null projectId / ownerId mean "no restriction" (ownerId is null for admins). */
   @Query(
       """
         SELECT t FROM Task t
-        WHERE t.project.id = :projectId
+        WHERE (:projectId IS NULL OR t.project.id = :projectId)
+          AND (:ownerId IS NULL OR t.project.owner.id = :ownerId)
           AND (:status IS NULL OR t.status = :status)
           AND (:priority IS NULL OR t.priority = :priority)
           AND (LOWER(t.title) LIKE :pattern ESCAPE '!'
                OR LOWER(COALESCE(t.description, '')) LIKE :pattern ESCAPE '!')
         """)
-  Page<Task> findFilteredByProject(
+  Page<Task> findFiltered(
       @Param("projectId") Long projectId,
+      @Param("ownerId") Long ownerId,
       @Param("status") Task.Status status,
       @Param("priority") Task.Priority priority,
       @Param("pattern") String pattern,
