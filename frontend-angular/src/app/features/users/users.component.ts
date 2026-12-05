@@ -1,11 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { NgClass } from '@angular/common';
-import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
+import { debounceTime } from 'rxjs';
 import { PagedResponse, User, UserRole } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { RuntimeConfigService } from '../../core/services/runtime-config.service';
 import { DataPageComponent, FilterGroup } from '../../shared/data-page/data-page.component';
 import {
   DataCellDirective,
@@ -82,13 +90,40 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
 export class UsersComponent {
   private readonly api = inject(ApiService);
   protected readonly auth = inject(AuthService);
+  private readonly config = inject(RuntimeConfigService);
 
   readonly search = signal('');
   readonly roleFilter = signal<UserRole | ''>('');
   readonly page = signal(1);
-  readonly data = signal<PagedResponse<User>>(EMPTY);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  /** Search text after a short pause, so each keystroke does not hit the API. */
+  private readonly debouncedSearch = toSignal(toObservable(this.search).pipe(debounceTime(250)), {
+    initialValue: '',
+  });
+
+  /** Re-fetches on its own whenever the page, role, search text or backend target changes. */
+  private readonly users = httpResource<PagedResponse<User>>(() => {
+    const search = this.debouncedSearch().trim();
+    const role = this.roleFilter();
+    return {
+      url: `${this.config.baseUrl()}/users`,
+      params: { page: this.page(), limit: 10, ...(role && { role }), ...(search && { search }) },
+    };
+  });
+
+  /** The latest page; keeps showing the previous one while the next loads or fails. */
+  readonly data = linkedSignal<PagedResponse<User> | undefined, PagedResponse<User>>({
+    source: () => (this.users.hasValue() ? this.users.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value ?? EMPTY,
+  });
+  readonly loading = this.users.isLoading;
+  private readonly actionError = signal<string | null>(null);
+  readonly error = computed(() => {
+    const e = this.users.error();
+    return (
+      this.actionError() ??
+      (e instanceof HttpErrorResponse ? this.messageOf(e, 'Could not load users') : null)
+    );
+  });
   readonly notice = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
 
@@ -111,36 +146,6 @@ export class UsersComponent {
     },
   ]);
 
-  constructor() {
-    toObservable(
-      computed(() => ({
-        search: this.search().trim(),
-        role: this.roleFilter(),
-        page: this.page(),
-      })),
-    )
-      .pipe(
-        tap(() => this.loading.set(true)),
-        debounceTime(250),
-        switchMap((q) =>
-          this.api.getUsers({ search: q.search, role: q.role, page: q.page }).pipe(
-            catchError((e: HttpErrorResponse) => {
-              this.error.set(this.messageOf(e, 'Could not load users'));
-              return of(null);
-            }),
-          ),
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((res) => {
-        this.loading.set(false);
-        if (res) {
-          this.error.set(null);
-          this.data.set(res);
-        }
-      });
-  }
-
   onSearch(value: string) {
     this.search.set(value);
     this.page.set(1);
@@ -158,7 +163,7 @@ export class UsersComponent {
 
     this.busyId.set(user.id);
     this.notice.set(null);
-    this.error.set(null);
+    this.actionError.set(null);
     this.api.updateUserRole(user.id, role).subscribe({
       next: (updated) => {
         this.busyId.set(null);
@@ -173,7 +178,7 @@ export class UsersComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busyId.set(null);
-        this.error.set(this.messageOf(e, 'Could not change the role'));
+        this.actionError.set(this.messageOf(e, 'Could not change the role'));
       },
     });
   }
