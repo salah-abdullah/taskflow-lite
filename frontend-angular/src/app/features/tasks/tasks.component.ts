@@ -91,22 +91,26 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
       }
 
       @if (taskDialog.open() && vm.projects) {
-        <app-task-form-modal
-          [task]="taskDialog.editing()"
-          [projects]="vm.projects"
-          [defaultProjectId]="vm.projectId"
-          [saving]="taskDialog.saving()"
-          (save)="saveTask($event)"
-          (closed)="taskDialog.close()"
-        />
+        @defer {
+          <app-task-form-modal
+            [task]="taskDialog.editing()"
+            [projects]="vm.projects"
+            [defaultProjectId]="vm.projectId"
+            [saving]="taskDialog.saving()"
+            (save)="saveTask($event)"
+            (closed)="taskDialog.close()"
+          />
+        }
       }
       @if (projectDialog.open()) {
-        <app-project-form-modal
-          [project]="projectDialog.editing()"
-          [saving]="projectDialog.saving()"
-          (save)="saveProject($event)"
-          (closed)="projectDialog.close()"
-        />
+        @defer {
+          <app-project-form-modal
+            [project]="projectDialog.editing()"
+            [saving]="projectDialog.saving()"
+            (save)="saveProject($event)"
+            (closed)="projectDialog.close()"
+          />
+        }
       }
     }
   `,
