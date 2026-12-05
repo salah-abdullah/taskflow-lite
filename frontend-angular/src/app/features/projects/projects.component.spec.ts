@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -33,8 +34,13 @@ describe('ProjectsComponent create dialog', () => {
     el.querySelector<HTMLButtonElement>('.new-btn')!.click();
     fixture.detectChanges();
     await fixture.whenStable();
+    // The dialog sits in a @defer block: let its chunk load, then render it.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('input[formControlName=name]')).not.toBeNull();
+    });
 
-    const input = el.querySelector<HTMLInputElement>('input[name=pname]')!;
+    const input = el.querySelector<HTMLInputElement>('input[formControlName=name]')!;
     input.value = 'One';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
