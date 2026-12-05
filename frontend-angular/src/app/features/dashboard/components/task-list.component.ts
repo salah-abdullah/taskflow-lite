@@ -1,6 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Task, TaskStatus } from '../../../core/models/taskflow.models';
 import {
   DataCellDirective,
@@ -13,7 +12,7 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
 @Component({
   selector: 'app-task-list',
   standalone: true,
-  imports: [NgClass, FormsModule, DataTableComponent, DataCellDirective],
+  imports: [NgClass, DataTableComponent, DataCellDirective],
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,8 +41,8 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
       <ng-template appCell="status" let-t>
         <select
           class="select"
-          [ngModel]="t.status"
-          (ngModelChange)="move.emit({ task: t, status: $event })"
+          [value]="t.status"
+          (change)="move.emit({ task: t, status: $any($event.target).value })"
           aria-label="Status"
         >
           @for (o of statuses; track o.value) {

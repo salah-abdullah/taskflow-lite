@@ -1,5 +1,5 @@
-import { Component, OnInit, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, input, output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Project, Task, TaskPriority } from '../../../core/models/taskflow.models';
 import { AutofocusDirective } from './autofocus.directive';
 import { ModalActionsComponent } from './modal-actions.component';
@@ -16,21 +16,15 @@ export interface NewTask {
 @Component({
   selector: 'app-task-form-modal',
   standalone: true,
-  imports: [FormsModule, ModalShellComponent, ModalActionsComponent, AutofocusDirective],
+  imports: [ReactiveFormsModule, ModalShellComponent, ModalActionsComponent, AutofocusDirective],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-shell [title]="task() ? 'Edit task' : 'New task'" (closed)="closed.emit()">
-      <form (ngSubmit)="submit()" style="display: contents">
+      <form [formGroup]="form" (ngSubmit)="submit()" style="display: contents">
         <label class="field"
           ><span>Project</span>
-          <select
-            class="select"
-            name="project"
-            [(ngModel)]="projectId"
-            [disabled]="!!task()"
-            required
-          >
+          <select class="select" formControlName="projectId" required>
             @for (p of projects(); track p.id) {
               <option [ngValue]="p.id">{{ p.name }}</option>
             }
@@ -40,8 +34,7 @@ export interface NewTask {
           ><span>Title</span>
           <input
             class="input"
-            name="title"
-            [(ngModel)]="title"
+            formControlName="title"
             placeholder="What needs to be done?"
             appAutofocus
             required
@@ -49,7 +42,7 @@ export interface NewTask {
         </label>
         <label class="field"
           ><span>Description (optional)</span>
-          <textarea class="input" rows="3" name="desc" [(ngModel)]="description"></textarea>
+          <textarea class="input" rows="3" formControlName="description"></textarea>
         </label>
         <div class="field">
           <span>Priority</span>
@@ -58,8 +51,8 @@ export interface NewTask {
               <button
                 type="button"
                 class="chip"
-                [class.on]="priority === o.value"
-                (click)="priority = o.value"
+                [class.on]="form.controls.priority.value === o.value"
+                (click)="form.controls.priority.setValue(o.value)"
               >
                 {{ o.label }}
               </button>
@@ -68,7 +61,9 @@ export interface NewTask {
         </div>
         <app-modal-actions
           [saving]="saving()"
-          [disabled]="saving() || !title.trim() || projectId === null"
+          [disabled]="
+            saving() || !form.controls.title.value.trim() || form.controls.projectId.value === null
+          "
           (cancelled)="closed.emit()"
         />
       </form>
@@ -87,31 +82,40 @@ export class TaskFormModalComponent implements OnInit {
   readonly closed = output<void>();
   readonly priorities = PRIORITY_OPTIONS;
 
-  projectId: number | null = null;
-  title = '';
-  description = '';
-  priority: TaskPriority = 'MEDIUM';
+  private readonly fb = inject(NonNullableFormBuilder);
+  readonly form = this.fb.group({
+    projectId: new FormControl<number | null>(null),
+    title: '',
+    description: '',
+    priority: this.fb.control<TaskPriority>('MEDIUM'),
+  });
 
   ngOnInit() {
     const t = this.task();
     if (!t) {
-      this.projectId = this.defaultProjectId() ?? this.projects()[0]?.id ?? null;
+      this.form.controls.projectId.setValue(
+        this.defaultProjectId() ?? this.projects()[0]?.id ?? null,
+      );
       return;
     }
-    this.projectId = t.projectId;
-    this.title = t.title;
-    this.description = t.description ?? '';
-    this.priority = t.priority;
+    this.form.setValue({
+      projectId: t.projectId,
+      title: t.title,
+      description: t.description ?? '',
+      priority: t.priority,
+    });
+    // The project cannot change when editing.
+    this.form.controls.projectId.disable();
   }
 
   submit() {
-    const title = this.title.trim();
-    if (!title || this.projectId === null || this.saving()) return;
+    const { projectId, title, description, priority } = this.form.getRawValue();
+    if (!title.trim() || projectId === null || this.saving()) return;
     this.save.emit({
-      projectId: this.projectId,
-      title,
-      description: this.description.trim(),
-      priority: this.priority,
+      projectId,
+      title: title.trim(),
+      description: description.trim(),
+      priority,
     });
   }
 }
