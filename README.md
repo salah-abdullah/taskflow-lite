@@ -235,7 +235,7 @@ cd springboot-api && mvn spring-boot:run                                # :8080 
 cd frontend-angular && npm install && npm start                         # :4200
 ```
 
-Running an API outside Docker needs `JWT_SECRET` in its environment. Environment variables are listed in [.env.example](.env.example). Routes have no `/api` prefix (e.g. `POST /auth/login`); only Nest's Swagger lives under `/api/docs`. Set `SWAGGER_ENABLED=false` to hide the API docs on both backends.
+Running an API outside Docker needs `JWT_SECRET` in its environment. Environment variables are listed in [.env.example](.env.example). Routes have no `/api` prefix (e.g. `POST /auth/login`); only Nest's Swagger lives under `/api/docs`. Set `SWAGGER_ENABLED=false` to hide the API docs on both backends. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the first admin at startup (or promote that account if it already exists); admins then manage roles on the **Users** page (`GET /users`, `PATCH /users/:id/role`).
 
 ## 📬 Contact
 

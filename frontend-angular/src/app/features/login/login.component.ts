@@ -1,6 +1,6 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime-config.service';
@@ -10,7 +10,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-page">
@@ -29,7 +29,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             </p>
           </div>
 
-          <form class="form-stack" novalidate (ngSubmit)="submit()">
+          <form class="form-stack" novalidate [formGroup]="form" (ngSubmit)="submit()">
             @if (mode() === 'register') {
               <label class="field">
                 <span class="field-lbl">Name</span>
@@ -41,8 +41,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                   ></span>
                   <input
                     type="text"
-                    [(ngModel)]="name"
-                    name="name"
+                    formControlName="name"
                     autocomplete="name"
                     placeholder="Your full name"
                     maxlength="100"
@@ -66,8 +65,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                 ></span>
                 <input
                   type="email"
-                  [(ngModel)]="email"
-                  name="email"
+                  formControlName="email"
                   autocomplete="email"
                   placeholder="you@example.com"
                   maxlength="150"
@@ -84,7 +82,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
               <span class="field-lbl"
                 >Password
                 @if (mode() === 'register') {
-                  <em>{{ password.length }}/8+ characters</em>
+                  <em>{{ form.controls.password.value.length }}/8+ characters</em>
                 }
               </span>
               <span class="control">
@@ -95,8 +93,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                 ></span>
                 <input
                   [type]="showPass() ? 'text' : 'password'"
-                  [(ngModel)]="password"
-                  name="password"
+                  formControlName="password"
                   [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
                   maxlength="72"
                   placeholder="••••••••"
@@ -204,9 +201,8 @@ export class LoginComponent {
   /** Field messages only appear after the first submit attempt, so typing is not nagged. */
   submitted = signal(false);
 
-  name = '';
-  email = '';
-  password = '';
+  private readonly fb = inject(NonNullableFormBuilder);
+  readonly form = this.fb.group({ name: '', email: '', password: '' });
 
   onBackendChange(target: BackendTarget) {
     if (target === this.config.target()) return;
@@ -226,38 +222,38 @@ export class LoginComponent {
   errors(): { name?: string; email?: string; password?: string } {
     if (!this.submitted()) return {};
     const errs: { name?: string; email?: string; password?: string } = {};
+    const { name, email, password } = this.form.getRawValue();
     const register = this.mode() === 'register';
-    if (register && !this.name.trim()) errs.name = 'Enter your name.';
-    if (!this.email.trim()) errs.email = 'Enter your email.';
-    else if (!EMAIL_RE.test(this.email.trim())) errs.email = 'Enter a valid email address.';
-    if (!this.password) errs.password = 'Enter your password.';
-    else if (register && this.password.length < 8) errs.password = 'Use at least 8 characters.';
+    if (register && !name.trim()) errs.name = 'Enter your name.';
+    if (!email.trim()) errs.email = 'Enter your email.';
+    else if (!EMAIL_RE.test(email.trim())) errs.email = 'Enter a valid email address.';
+    if (!password) errs.password = 'Enter your password.';
+    else if (register && password.length < 8) errs.password = 'Use at least 8 characters.';
     return errs;
   }
 
   submit() {
     this.submitted.set(true);
     if (Object.keys(this.errors()).length) return;
+    const { name, email, password } = this.form.getRawValue();
     this.loading.set(true);
     this.errorMsg.set(null);
     this.infoMsg.set(null);
     if (this.mode() === 'register') {
-      this.auth
-        .register({ name: this.name, email: this.email, password: this.password })
-        .subscribe({
-          next: () => {
-            this.loading.set(false);
-            this.mode.set('login');
-            this.infoMsg.set('Account created successfully. You can now sign in.');
-          },
-          error: (err) => {
-            this.loading.set(false);
-            this.errorMsg.set(err?.error?.messages?.[0] || 'Could not create the account');
-          },
-        });
+      this.auth.register({ name, email, password }).subscribe({
+        next: () => {
+          this.loading.set(false);
+          this.mode.set('login');
+          this.infoMsg.set('Account created successfully. You can now sign in.');
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.errorMsg.set(err?.error?.messages?.[0] || 'Could not create the account');
+        },
+      });
       return;
     }
-    this.auth.login({ email: this.email, password: this.password }).subscribe({
+    this.auth.login({ email, password }).subscribe({
       next: () => {
         this.loading.set(false);
         this.router.navigate(['/dashboard']);

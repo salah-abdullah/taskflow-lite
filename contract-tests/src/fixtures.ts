@@ -15,6 +15,11 @@ export interface Fixtures {
   a: TestUser;
   /** A second, unrelated user, used to prove ownership isolation. */
   b: TestUser;
+  /**
+   * An admin, when ADMIN_EMAIL / ADMIN_PASSWORD are set (the same values the stack was started
+   * with, read from the environment or ../.env). Admin tests skip without it.
+   */
+  admin: TestUser | null;
 }
 
 declare module 'vitest' {

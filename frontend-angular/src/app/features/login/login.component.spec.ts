@@ -31,8 +31,8 @@ describe('LoginComponent validation', () => {
   });
 
   it('rejects a malformed email', () => {
-    cmp.email = 'not-an-email';
-    cmp.password = 'whatever';
+    cmp.form.controls.email.setValue('not-an-email');
+    cmp.form.controls.password.setValue('whatever');
     cmp.submit();
 
     expect(cmp.errors().email).toBe('Enter a valid email address.');
@@ -40,9 +40,9 @@ describe('LoginComponent validation', () => {
 
   it('requires a name and an 8+ character password when registering', () => {
     cmp.setMode('register');
-    cmp.name = '   ';
-    cmp.email = 'a@b.co';
-    cmp.password = 'short';
+    cmp.form.controls.name.setValue('   ');
+    cmp.form.controls.email.setValue('a@b.co');
+    cmp.form.controls.password.setValue('short');
     cmp.submit();
 
     expect(cmp.errors()).toEqual({
@@ -52,8 +52,8 @@ describe('LoginComponent validation', () => {
   });
 
   it('does not apply the 8-character rule to an existing account signing in', () => {
-    cmp.email = 'a@b.co';
-    cmp.password = 'short';
+    cmp.form.controls.email.setValue('a@b.co');
+    cmp.form.controls.password.setValue('short');
     cmp.submit();
 
     expect(cmp.errors()).toEqual({});

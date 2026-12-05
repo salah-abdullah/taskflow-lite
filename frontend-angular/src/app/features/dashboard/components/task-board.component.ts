@@ -1,6 +1,5 @@
 import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Task, TaskStatus } from '../../../core/models/taskflow.models';
 import { BoardState } from '../dashboard.store';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
@@ -8,7 +7,7 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
 @Component({
   selector: 'app-task-board',
   standalone: true,
-  imports: [NgClass, FormsModule],
+  imports: [NgClass],
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -43,8 +42,8 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
                 <span class="k-actions">
                   <select
                     class="mini-select"
-                    [ngModel]="t.status"
-                    (ngModelChange)="move.emit({ task: t, status: $event })"
+                    [value]="t.status"
+                    (change)="move.emit({ task: t, status: $any($event.target).value })"
                     aria-label="Move to"
                   >
                     @for (o of statuses; track o.value) {

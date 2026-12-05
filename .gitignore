@@ -21,3 +21,7 @@ out-tsc/
 
 # Local Claude Code settings (CLAUDE.md itself is meant to be committed)
 .claude/settings.local.json
+
+# Playwright
+test-results/
+playwright-report/

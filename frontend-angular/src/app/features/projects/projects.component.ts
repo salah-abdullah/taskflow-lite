@@ -88,12 +88,14 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
     </app-data-page>
 
     @if (dialog.open()) {
-      <app-project-form-modal
-        [project]="dialog.editing()"
-        [saving]="dialog.saving()"
-        (save)="save($event)"
-        (closed)="dialog.close()"
-      />
+      @defer {
+        <app-project-form-modal
+          [project]="dialog.editing()"
+          [saving]="dialog.saving()"
+          (save)="save($event)"
+          (closed)="dialog.close()"
+        />
+      }
     }
   `,
 })

@@ -1,5 +1,6 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-nav-sidebar',
@@ -65,12 +66,30 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               <span class="project-text"><b>Tasks</b><small>List and board</small></span>
             </a>
           </li>
+          @if (auth.isAdmin()) {
+            <li>
+              <a
+                class="project-item"
+                routerLink="/users"
+                routerLinkActive="active"
+                (click)="dismiss.emit()"
+              >
+                <svg viewBox="0 0 24 24" class="ico">
+                  <path
+                    d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"
+                  />
+                </svg>
+                <span class="project-text"><b>Users</b><small>Manage roles</small></span>
+              </a>
+            </li>
+          }
         </ul>
       </nav>
     </aside>
   `,
 })
 export class NavSidebarComponent {
+  protected readonly auth = inject(AuthService);
   readonly open = input(false);
   readonly dismiss = output<void>();
 }

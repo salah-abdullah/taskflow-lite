@@ -12,6 +12,8 @@ import {
   UpdateProfileRequest,
   UpdateProjectRequest,
   UpdateTaskRequest,
+  User,
+  UserRole,
 } from '../models/taskflow.models';
 import { RuntimeConfigService } from './runtime-config.service';
 
@@ -26,6 +28,19 @@ export class ApiService {
 
   updateProfile(payload: UpdateProfileRequest) {
     return this.http.patch<Profile>(`${this.config.baseUrl()}/users/me`, payload);
+  }
+
+  /** Admin only. */
+  getUsers(options: { search?: string; role?: UserRole | ''; page?: number; limit?: number } = {}) {
+    let params = new HttpParams().set('page', options.page ?? 1).set('limit', options.limit ?? 10);
+    if (options.role) params = params.set('role', options.role);
+    if (options.search) params = params.set('search', options.search);
+    return this.http.get<PagedResponse<User>>(`${this.config.baseUrl()}/users`, { params });
+  }
+
+  /** Admin only. */
+  updateUserRole(userId: number, role: UserRole) {
+    return this.http.patch<User>(`${this.config.baseUrl()}/users/${userId}/role`, { role });
   }
 
   getProjects(page = 1, limit = 10) {

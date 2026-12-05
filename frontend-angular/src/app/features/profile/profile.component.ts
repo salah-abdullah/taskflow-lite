@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { Profile } from '../../core/models/taskflow.models';
 
@@ -11,7 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .profile {
@@ -269,19 +270,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           <h2 id="edit-title">Personal information</h2>
           <p class="hint">Update the name and email shown on your account.</p>
 
-          <form novalidate (ngSubmit)="save()">
+          <form novalidate [formGroup]="form" (ngSubmit)="save()">
             <div class="form-grid">
               <label class="field">
                 <span>Name</span>
                 <input
                   class="input"
                   type="text"
-                  name="name"
                   autocomplete="name"
                   maxlength="100"
                   required
-                  [ngModel]="name()"
-                  (ngModelChange)="name.set($event)"
+                  formControlName="name"
                   [attr.aria-invalid]="errors().name ? 'true' : null"
                   [attr.aria-describedby]="errors().name ? 'err-name' : null"
                 />
@@ -294,12 +293,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                 <input
                   class="input"
                   type="email"
-                  name="email"
                   autocomplete="email"
                   maxlength="150"
                   required
-                  [ngModel]="email()"
-                  (ngModelChange)="email.set($event)"
+                  formControlName="email"
                   [attr.aria-invalid]="errors().email ? 'true' : null"
                   [attr.aria-describedby]="errors().email ? 'err-email' : null"
                 />
@@ -344,8 +341,11 @@ export class ProfileComponent {
   readonly profile = signal<Profile | null>(null);
   readonly error = signal(false);
 
-  readonly name = signal('');
-  readonly email = signal('');
+  private readonly fb = inject(NonNullableFormBuilder);
+  readonly form = this.fb.group({ name: '', email: '' });
+  // Signal views of the controls keep the computed validation/dirty logic below unchanged.
+  readonly name = toSignal(this.form.controls.name.valueChanges, { initialValue: '' });
+  readonly email = toSignal(this.form.controls.email.valueChanges, { initialValue: '' });
   readonly saving = signal(false);
   readonly saved = signal(false);
   readonly serverError = signal('');
@@ -416,8 +416,7 @@ export class ProfileComponent {
 
   private load(p: Profile) {
     this.profile.set(p);
-    this.name.set(p.name);
-    this.email.set(p.email);
+    this.form.setValue({ name: p.name, email: p.email });
     this.touched.set(false);
   }
 

@@ -3,7 +3,8 @@ import { PASSWORD, createApi, uniqueEmail } from '../src/client';
 import { expectError } from '../src/assertions';
 
 // Rate-limit budget per backend per minute: register 5, login 5.
-// global-setup uses 2 registers + 2 logins; this file uses 3 registers + 3 logins.
+// global-setup uses 2 registers + 3 logins (user A, user B and the admin); this file uses 3
+// registers + 2 logins. The wrong-password check lives in ratelimit.test.ts, which has its own budget.
 const fx = inject('fixtures');
 const api = createApi(fx.baseUrl);
 
@@ -55,11 +56,6 @@ describe(`[${fx.backend}] auth`, () => {
       expect(String(payload.sub)).toBe(String(userId));
       expect(payload).toMatchObject({ email, role: 'USER' });
       expect(payload.exp - payload.iat).toBe(res.body.expiresIn);
-    });
-
-    it('rejects a wrong password and an unknown email the same way (401)', async () => {
-      const wrong = await api.post('/auth/login', { email, password: 'Wrong-password-1' });
-      expectError(wrong, 401);
     });
   });
 

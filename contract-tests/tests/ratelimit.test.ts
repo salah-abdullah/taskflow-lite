@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { BACKEND_URLS, type BackendName } from '../src/backends';
-import { createApi } from '../src/client';
+import { PASSWORD, createApi, uniqueEmail } from '../src/client';
 import { expectError } from '../src/assertions';
 
 // Not part of `npm test`: it uses up the login budget, so run it alone with
 // `npm run test:ratelimit`, and wait a minute before running the main suite again.
 const backend = (process.env.BACKEND ?? 'nest') as BackendName;
-const api = createApi(BACKEND_URLS[backend]);
+// This file asserts the 429s themselves, so the client must not wait them out.
+const api = createApi(BACKEND_URLS[backend], { retryOn429: false });
 
 describe(`[${backend}] rate limiting`, () => {
+  // Lives here because it needs a login and the main suite's budget (5/min) is used up.
+  it('rejects a wrong password and an unknown email the same way (401)', async () => {
+    const email = uniqueEmail('wrongpw');
+    const reg = await api.post('/auth/register', { name: 'Wrong Pw', email, password: PASSWORD });
+    expect(reg.status).toBe(201);
+    const wrong = await api.post('/auth/login', { email, password: 'Wrong-password-1' });
+    const unknown = await api.post('/auth/login', { email: uniqueEmail('nobody'), password: PASSWORD });
+    expectError(wrong, 401);
+    expectError(unknown, 401);
+    expect(wrong.body.messages).toEqual(unknown.body.messages);
+  });
+
   it('allows 5 login attempts per minute per IP, then answers 429 in the standard envelope', async () => {
     const statuses: number[] = [];
     let last;

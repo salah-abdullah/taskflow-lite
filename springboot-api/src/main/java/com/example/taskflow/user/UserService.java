@@ -1,11 +1,18 @@
 package com.example.taskflow.user;
 
+import com.example.taskflow.common.PagedResponse;
 import com.example.taskflow.project.ProjectRepository;
 import com.example.taskflow.task.Task;
 import com.example.taskflow.task.TaskRepository;
 import com.example.taskflow.user.AuthDtos.ProfileResponse;
 import com.example.taskflow.user.AuthDtos.ProfileStats;
 import com.example.taskflow.user.AuthDtos.UpdateProfileRequest;
+import com.example.taskflow.user.AuthDtos.UserResponse;
+import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +56,50 @@ public class UserService {
     if (req.name() != null) user.setName(req.name());
     userRepository.save(user);
     return getProfile(currentUser);
+  }
+
+  /** Admin only (enforced by the controller): paged list of all users, never with credentials. */
+  public PagedResponse<UserResponse> findAll(User.Role role, String search, int page, int limit) {
+    int safePage = Math.max(1, page);
+    int safeLimit = Math.min(Math.max(1, limit), 100);
+    Pageable pageable = PageRequest.of(safePage - 1, safeLimit, Sort.by("id").ascending());
+    Page<User> users = userRepository.findFiltered(role, searchPattern(search), pageable);
+    return PagedResponse.from(
+        users, users.getContent().stream().map(UserService::toResponse).toList());
+  }
+
+  /**
+   * Admin only. Admins cannot change their own role, so at least one admin always remains. The
+   * target's current access token keeps the old role until it expires (it is carried in the JWT).
+   */
+  @Transactional
+  public UserResponse updateRole(AuthUser currentUser, Long id, User.Role role) {
+    if (id.equals(currentUser.id())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot change your own role");
+    }
+    User user =
+        userRepository
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    user.setRole(role);
+    return toResponse(userRepository.save(user));
+  }
+
+  private static UserResponse toResponse(User user) {
+    return new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole());
+  }
+
+  /** Case-insensitive substring pattern; LIKE wildcards in the input are matched literally. */
+  private static String searchPattern(String search) {
+    if (search == null || search.isBlank()) return "%";
+    String escaped =
+        search
+            .strip()
+            .toLowerCase(Locale.ROOT)
+            .replace("!", "!!")
+            .replace("%", "!%")
+            .replace("_", "!_");
+    return "%" + escaped + "%";
   }
 
   /** The caller's own profile. Stats cover projects they own, for admins too. */
