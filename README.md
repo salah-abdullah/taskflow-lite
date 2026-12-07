@@ -21,13 +21,17 @@ A contract-test suite runs against both to prove they behave identically.
 ![backends](https://img.shields.io/badge/backends-Nest.js_·_Spring_Boot_(experiment)-orange?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
-[**The experiment**](#-the-experiment) · [**Features**](#-features) · [**Under the hood**](#-under-the-hood) · [**Structure**](#-project-structure) · [**Getting started**](#-getting-started) · [**Contact**](#-contact)
+[**Demo**](#-demo) · [**The experiment**](#-the-experiment) · [**Features**](#-features) · [**Under the hood**](#-under-the-hood) · [**Structure**](#-project-structure) · [**Getting started**](#-getting-started) · [**Contact**](#-contact)
 
 </div>
 
 <br/>
 
-<!-- TODO: add a demo GIF or screenshot of the UI (list and board views, backend switcher), e.g. media/demo.gif -->
+## 🎬 Demo
+
+<p align="center"><img src="media/demo.gif" alt="TaskFlow Lite demo: list and board views, backend switcher" width="100%" /></p>
+
+<p align="center"><sub>The GIF is compressed. A <b>full-quality video</b> (1914×770, 30 fps) is in <a href="media/demo.mp4"><code>media/demo.mp4</code></a>.</sub></p>
 
 ## 🧪 The experiment
 
