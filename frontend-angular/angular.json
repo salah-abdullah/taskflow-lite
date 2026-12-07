@@ -36,6 +36,12 @@
             }
           }
         },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "frontend-angular:build"
+          }
+        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -72,5 +78,8 @@
     "@schematics/angular:resolver": {
       "typeSeparator": "."
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }
