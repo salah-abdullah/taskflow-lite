@@ -14,3 +14,4 @@ export { ProgressComponent } from './progress.component';
 export { EmptyStateComponent } from './empty-state.component';
 export { SnackbarComponent } from './snackbar.component';
 export { TextFieldComponent } from './text-field.component';
+export { SelectComponent, type SelectOption } from './select.component';
