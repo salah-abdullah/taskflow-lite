@@ -4,7 +4,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { RuntimeConfigService } from '../../core/services/runtime-config.service';
 import { DashboardStore } from '../dashboard/dashboard.store';
-import { ToastComponent } from '../dashboard/components/toast.component';
+import { SnackbarComponent } from '../../ui';
 import { TopbarComponent } from '../dashboard/components/topbar.component';
 import { NavSidebarComponent } from './nav-sidebar.component';
 
@@ -12,7 +12,7 @@ import { NavSidebarComponent } from './nav-sidebar.component';
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [AsyncPipe, RouterOutlet, TopbarComponent, NavSidebarComponent, ToastComponent],
+  imports: [AsyncPipe, RouterOutlet, TopbarComponent, NavSidebarComponent, SnackbarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell">
@@ -24,7 +24,7 @@ import { NavSidebarComponent } from './nav-sidebar.component';
       />
       <app-nav-sidebar [open]="sidebarOpen()" (dismiss)="sidebarOpen.set(false)" />
       <main class="content"><router-outlet /></main>
-      <app-toast [message]="store.toast$ | async" />
+      <app-snackbar [message]="store.toast$ | async" />
     </div>
   `,
 })
