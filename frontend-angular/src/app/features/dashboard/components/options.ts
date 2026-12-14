@@ -20,3 +20,8 @@ export const PRIORITY_OPTIONS: Option<TaskPriority>[] = [
 export function labelOf(list: Option<string>[], value: string): string {
   return list.find((o) => o.value === value)?.label ?? value;
 }
+
+/** Narrows a raw `<select>` value to a known task status (no cast needed in templates). */
+export function asTaskStatus(value: string): TaskStatus | null {
+  return STATUS_OPTIONS.find((o) => o.value === value)?.value ?? null;
+}

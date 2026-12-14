@@ -7,7 +7,7 @@ import {
   DataTableComponent,
 } from '../../../shared/data-table/data-table.component';
 import { ListState } from '../dashboard.store';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
 
 @Component({
   selector: 'app-task-list',
@@ -40,9 +40,10 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
       </ng-template>
       <ng-template appCell="status" let-t>
         <select
+          #statusSelect
           class="select"
           [value]="t.status"
-          (change)="move.emit({ task: t, status: $any($event.target).value })"
+          (change)="changeStatus(t, statusSelect.value)"
           aria-label="Status"
         >
           @for (o of statuses; track o.value) {
@@ -92,6 +93,11 @@ export class TaskListComponent {
     { key: 'status', header: 'Status' },
     { key: 'actions', header: 'Actions', kind: 'actions' },
   ];
+
+  changeStatus(task: Task, value: string) {
+    const status = asTaskStatus(value);
+    if (status) this.move.emit({ task, status });
+  }
 
   label(priority: string) {
     return labelOf(PRIORITY_OPTIONS, priority);

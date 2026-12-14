@@ -72,8 +72,9 @@ export interface FilterGroup {
               <input
                 type="search"
                 [placeholder]="searchPlaceholder()"
+                #searchInput
                 [value]="search()"
-                (input)="searchChange.emit($any($event.target).value)"
+                (input)="searchChange.emit(searchInput.value)"
                 aria-label="Search"
               />
             </label>
