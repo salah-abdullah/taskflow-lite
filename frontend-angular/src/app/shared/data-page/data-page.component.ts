@@ -1,3 +1,4 @@
+import { ButtonComponent, ChipComponent } from '../../ui';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 export interface FilterOption {
@@ -27,6 +28,7 @@ export interface FilterGroup {
  */
 @Component({
   selector: 'app-data-page',
+  imports: [ButtonComponent, ChipComponent],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: flex; flex-direction: column; gap: 20px' },
@@ -50,7 +52,7 @@ export interface FilterGroup {
       <div class="head-actions">
         <ng-content select="[pageActions]" />
         @if (createLabel()) {
-          <button class="btn btn-primary new-btn" type="button" (click)="create.emit()">
+          <button appButton class="new-btn" type="button" (click)="create.emit()">
             <svg viewBox="0 0 24 24" class="ico"><path d="M12 5v14M5 12h14" /></svg>
             {{ createLabel() }}
           </button>
@@ -86,18 +88,16 @@ export interface FilterGroup {
             @for (g of filters(); track g.key) {
               <div class="chip-group" role="group" [attr.aria-label]="g.allLabel">
                 <button
-                  type="button"
-                  class="chip"
-                  [class.on]="g.value === ''"
+                  appChip
+                  [selected]="g.value === ''"
                   (click)="filterChange.emit({ key: g.key, value: '' })"
                 >
                   {{ g.allLabel }}
                 </button>
                 @for (o of g.options; track o.value) {
                   <button
-                    type="button"
-                    class="chip"
-                    [class.on]="g.value === o.value"
+                    appChip
+                    [selected]="g.value === o.value"
                     (click)="filterChange.emit({ key: g.key, value: o.value })"
                   >
                     {{ o.label }}
