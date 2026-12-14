@@ -10,6 +10,7 @@ import {
   output,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { ButtonComponent, CardComponent } from '../../ui';
 
 /**
  * - `primary`: the main cell of the row (full width on mobile, bold).
@@ -52,11 +53,11 @@ export class DataCellDirective {
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, ButtonComponent, CardComponent],
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card">
+    <app-card variant="outlined" style="padding: 0">
       @if (loading() && rows().length === 0) {
         <div class="skeleton"></div>
         <div class="skeleton"></div>
@@ -103,7 +104,8 @@ export class DataCellDirective {
         @if (paging(); as p) {
           <div class="pagination">
             <button
-              class="btn btn-ghost btn-sm"
+              appButton="outlined"
+              size="sm"
               type="button"
               [disabled]="p.page <= 1"
               (click)="pageChange.emit(p.page - 1)"
@@ -112,7 +114,8 @@ export class DataCellDirective {
             </button>
             <span>{{ p.page }} / {{ p.totalPages }} · {{ p.totalItems }} {{ itemLabel() }}</span>
             <button
-              class="btn btn-ghost btn-sm"
+              appButton="outlined"
+              size="sm"
               type="button"
               [disabled]="p.page >= p.totalPages"
               (click)="pageChange.emit(p.page + 1)"
@@ -122,7 +125,7 @@ export class DataCellDirective {
           </div>
         }
       }
-    </section>
+    </app-card>
   `,
 })
 export class DataTableComponent<T extends object> {
