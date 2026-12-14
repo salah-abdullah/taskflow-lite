@@ -9,3 +9,4 @@ export { IconButtonComponent } from './icon-button.component';
 export { CardComponent } from './card.component';
 export { BadgeComponent, type Tone } from './badge.component';
 export { ChipComponent } from './chip.component';
+export { AlertComponent } from './alert.component';
