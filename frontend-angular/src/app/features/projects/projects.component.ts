@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { IconButtonComponent } from '../../ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Project } from '../../core/models/taskflow.models';
@@ -21,6 +22,7 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
   selector: 'app-projects',
   standalone: true,
   imports: [
+    IconButtonComponent,
     DataPageComponent,
     DataTableComponent,
     DataCellDirective,
@@ -54,7 +56,7 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
             </ng-template>
             <ng-template appCell="actions" let-p>
               <button
-                class="btn btn-ghost btn-sm"
+                appIconButton
                 type="button"
                 title="Edit project"
                 aria-label="Edit project"
@@ -65,7 +67,7 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
                 </svg>
               </button>
               <button
-                class="btn btn-primary btn-sm"
+                appIconButton="tonal"
                 type="button"
                 title="Open tasks"
                 aria-label="Open tasks"
