@@ -1,17 +1,25 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ButtonComponent } from '../../../ui';
 
+/** Cancel / Save row at the bottom of a dialog form (the Save button submits the form). */
 @Component({
   selector: 'app-modal-actions',
   standalone: true,
-  host: { style: 'display: contents' },
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  `,
   template: `
-    <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">Cancel</button>
-      <button class="btn btn-primary" type="submit" [disabled]="disabled()">
-        {{ saving() ? 'Saving…' : 'Save' }}
-      </button>
-    </div>
+    <button appButton="text" type="button" (click)="cancelled.emit()">Cancel</button>
+    <button appButton type="submit" [disabled]="disabled()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
   `,
 })
 export class ModalActionsComponent {

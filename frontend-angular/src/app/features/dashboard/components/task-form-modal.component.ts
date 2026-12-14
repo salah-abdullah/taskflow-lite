@@ -1,9 +1,16 @@
-import { Component, OnInit, input, output, ChangeDetectionStrategy, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  input,
+  output,
+  ChangeDetectionStrategy,
+  inject,
+} from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Project, Task, TaskPriority } from '../../../core/models/taskflow.models';
-import { AutofocusDirective } from './autofocus.directive';
 import { ModalActionsComponent } from './modal-actions.component';
-import { ModalShellComponent } from './modal-shell.component';
+import { ChipComponent, DialogComponent, SelectComponent, TextFieldComponent } from '../../../ui';
 import { PRIORITY_OPTIONS } from './options';
 
 export interface NewTask {
@@ -16,42 +23,51 @@ export interface NewTask {
 @Component({
   selector: 'app-task-form-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, ModalShellComponent, ModalActionsComponent, AutofocusDirective],
+  imports: [
+    ReactiveFormsModule,
+    DialogComponent,
+    SelectComponent,
+    TextFieldComponent,
+    ChipComponent,
+    ModalActionsComponent,
+  ],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-top: 8px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  `,
   template: `
-    <app-modal-shell [title]="task() ? 'Edit task' : 'New task'" (closed)="closed.emit()">
-      <form [formGroup]="form" (ngSubmit)="submit()" style="display: contents">
-        <label class="field"
-          ><span>Project</span>
-          <select class="select" formControlName="projectId" required>
-            @for (p of projects(); track p.id) {
-              <option [ngValue]="p.id">{{ p.name }}</option>
-            }
-          </select>
-        </label>
-        <label class="field"
-          ><span>Title</span>
-          <input
-            class="input"
-            formControlName="title"
-            placeholder="What needs to be done?"
-            appAutofocus
-            required
-          />
-        </label>
-        <label class="field"
-          ><span>Description (optional)</span>
-          <textarea class="input" rows="3" formControlName="description"></textarea>
-        </label>
-        <div class="field">
-          <span>Priority</span>
-          <div class="chip-group">
+    <app-dialog [title]="task() ? 'Edit task' : 'New task'" (closed)="closed.emit()">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <app-select label="Project" [options]="projectOptions()" formControlName="projectId" />
+        <app-text-field
+          label="Title"
+          hint="What needs to be done?"
+          formControlName="title"
+          [autofocus]="true"
+          [required]="true"
+        />
+        <app-text-field
+          label="Description (optional)"
+          [multiline]="true"
+          formControlName="description"
+        />
+        <div class="priority" role="group" aria-label="Priority">
+          <div class="chips">
             @for (o of priorities; track o.value) {
               <button
-                type="button"
-                class="chip"
-                [class.on]="form.controls.priority.value === o.value"
+                appChip
+                [selected]="form.controls.priority.value === o.value"
                 (click)="form.controls.priority.setValue(o.value)"
               >
                 {{ o.label }}
@@ -67,7 +83,7 @@ export interface NewTask {
           (cancelled)="closed.emit()"
         />
       </form>
-    </app-modal-shell>
+    </app-dialog>
   `,
 })
 export class TaskFormModalComponent implements OnInit {
@@ -81,6 +97,9 @@ export class TaskFormModalComponent implements OnInit {
   readonly save = output<NewTask>();
   readonly closed = output<void>();
   readonly priorities = PRIORITY_OPTIONS;
+  protected readonly projectOptions = computed(() =>
+    this.projects().map((p) => ({ value: p.id, label: p.name })),
+  );
 
   private readonly fb = inject(NonNullableFormBuilder);
   readonly form = this.fb.group({

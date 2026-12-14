@@ -1,9 +1,8 @@
 import { Component, OnInit, input, output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Project } from '../../../core/models/taskflow.models';
-import { AutofocusDirective } from './autofocus.directive';
 import { ModalActionsComponent } from './modal-actions.component';
-import { ModalShellComponent } from './modal-shell.component';
+import { DialogComponent, TextFieldComponent } from '../../../ui';
 
 export interface NewProject {
   name: string;
@@ -13,27 +12,34 @@ export interface NewProject {
 @Component({
   selector: 'app-project-form-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, ModalShellComponent, ModalActionsComponent, AutofocusDirective],
+  imports: [ReactiveFormsModule, DialogComponent, TextFieldComponent, ModalActionsComponent],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-top: 8px;
+    }
+  `,
   template: `
-    <app-modal-shell [title]="project() ? 'Edit project' : 'New project'" (closed)="closed.emit()">
-      <form [formGroup]="form" (ngSubmit)="submit()" style="display: contents">
-        <label class="field"
-          ><span>Project name</span>
-          <input class="input" formControlName="name" appAutofocus required />
-        </label>
-        <label class="field"
-          ><span>Description (optional)</span>
-          <input class="input" formControlName="description" />
-        </label>
+    <app-dialog [title]="project() ? 'Edit project' : 'New project'" (closed)="closed.emit()">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <app-text-field
+          label="Project name"
+          formControlName="name"
+          [autofocus]="true"
+          [required]="true"
+        />
+        <app-text-field label="Description (optional)" formControlName="description" />
         <app-modal-actions
           [saving]="saving()"
           [disabled]="saving() || !form.controls.name.value.trim()"
           (cancelled)="closed.emit()"
         />
       </form>
-    </app-modal-shell>
+    </app-dialog>
   `,
 })
 export class ProjectFormModalComponent implements OnInit {
