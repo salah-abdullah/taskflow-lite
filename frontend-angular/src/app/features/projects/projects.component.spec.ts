@@ -37,10 +37,10 @@ describe('ProjectsComponent create dialog', () => {
     // The dialog sits in a @defer block: let its chunk load, then render it.
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(el.querySelector('input[formControlName=name]')).not.toBeNull();
+      expect(el.querySelector('app-text-field[formControlName=name] input')).not.toBeNull();
     });
 
-    const input = el.querySelector<HTMLInputElement>('input[formControlName=name]')!;
+    const input = el.querySelector<HTMLInputElement>('app-text-field[formControlName=name] input')!;
     input.value = 'One';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
