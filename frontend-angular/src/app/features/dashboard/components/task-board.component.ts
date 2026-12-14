@@ -2,7 +2,7 @@ import { Component, input, output, signal, ChangeDetectionStrategy } from '@angu
 import { NgClass } from '@angular/common';
 import { Task, TaskStatus } from '../../../core/models/taskflow.models';
 import { BoardState } from '../dashboard.store';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
 
 @Component({
   selector: 'app-task-board',
@@ -41,9 +41,10 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, labelOf } from './options';
                 <span class="badge" [ngClass]="'badge-' + t.priority">{{ label(t.priority) }}</span>
                 <span class="k-actions">
                   <select
+                    #statusSelect
                     class="mini-select"
                     [value]="t.status"
-                    (change)="move.emit({ task: t, status: $any($event.target).value })"
+                    (change)="changeStatus(t, statusSelect.value)"
                     aria-label="Move to"
                   >
                     @for (o of statuses; track o.value) {
@@ -90,6 +91,11 @@ export class TaskBoardComponent {
 
   readonly dragging = signal<Task | null>(null);
   readonly overCol = signal<TaskStatus | null>(null);
+
+  changeStatus(task: Task, value: string) {
+    const status = asTaskStatus(value);
+    if (status) this.move.emit({ task, status });
+  }
 
   label(priority: string) {
     return labelOf(PRIORITY_OPTIONS, priority);
