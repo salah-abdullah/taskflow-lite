@@ -1,0 +1,2 @@
+# Keep LF in the repository and in working trees on every OS (Prettier and google-java-format expect LF).
+* text=auto eol=lf
