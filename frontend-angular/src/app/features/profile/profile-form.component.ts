@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Profile } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
+import { AlertComponent, ButtonComponent, CardComponent, TextFieldComponent } from '../../ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -24,10 +25,17 @@ interface FieldErrors {
 /** "Personal information" form: edits name/email and reports the saved profile upward. */
 @Component({
   selector: 'app-profile-form',
-  imports: [ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    AlertComponent,
+    ButtonComponent,
+    CardComponent,
+    TextFieldComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .settings {
+      display: block;
       padding: 22px;
     }
     .settings h2 {
@@ -49,13 +57,8 @@ interface FieldErrors {
         grid-template-columns: 1fr 1fr;
       }
     }
-    .input[aria-invalid='true'] {
-      border-color: var(--danger);
-    }
-    .err {
-      color: var(--danger);
-      font-size: 0.82rem;
-      font-weight: 600;
+    app-alert {
+      margin-top: 12px;
     }
     .actions {
       display: flex;
@@ -71,56 +74,41 @@ interface FieldErrors {
     }
   `,
   template: `
-    <section class="card settings" aria-labelledby="edit-title">
+    <app-card class="settings" variant="outlined" role="region" aria-labelledby="edit-title">
       <h2 id="edit-title">Personal information</h2>
       <p class="hint">Update the name and email shown on your account.</p>
 
       <form novalidate [formGroup]="form" (ngSubmit)="save()">
         <div class="form-grid">
-          <label class="field">
-            <span>Name</span>
-            <input
-              class="input"
-              type="text"
-              autocomplete="name"
-              maxlength="100"
-              required
-              formControlName="name"
-              [attr.aria-invalid]="errors().name ? 'true' : null"
-              [attr.aria-describedby]="errors().name ? 'err-name' : null"
-            />
-            @if (errors().name; as msg) {
-              <span class="err" id="err-name" role="alert">{{ msg }}</span>
-            }
-          </label>
-          <label class="field">
-            <span>Email</span>
-            <input
-              class="input"
-              type="email"
-              autocomplete="email"
-              maxlength="150"
-              required
-              formControlName="email"
-              [attr.aria-invalid]="errors().email ? 'true' : null"
-              [attr.aria-describedby]="errors().email ? 'err-email' : null"
-            />
-            @if (errors().email; as msg) {
-              <span class="err" id="err-email" role="alert">{{ msg }}</span>
-            }
-          </label>
+          <app-text-field
+            label="Name"
+            autocomplete="name"
+            [maxlength]="100"
+            [required]="true"
+            [error]="errors().name"
+            formControlName="name"
+          />
+          <app-text-field
+            label="Email"
+            type="email"
+            autocomplete="email"
+            [maxlength]="150"
+            [required]="true"
+            [error]="errors().email"
+            formControlName="email"
+          />
         </div>
 
         @if (serverError(); as msg) {
-          <p class="err" role="alert">{{ msg }}</p>
+          <app-alert tone="error">{{ msg }}</app-alert>
         }
 
         <div class="actions">
-          <button class="btn btn-primary" type="submit" [disabled]="!canSave()">
+          <button appButton type="submit" [disabled]="!canSave()">
             {{ saving() ? 'Saving…' : 'Save changes' }}
           </button>
           <button
-            class="btn btn-ghost"
+            appButton="outlined"
             type="button"
             [disabled]="!dirty() || saving()"
             (click)="reset()"
@@ -130,7 +118,7 @@ interface FieldErrors {
           <span class="saved" role="status">{{ saved() ? 'Changes saved ✓' : '' }}</span>
         </div>
       </form>
-    </section>
+    </app-card>
   `,
 })
 export class ProfileFormComponent {
