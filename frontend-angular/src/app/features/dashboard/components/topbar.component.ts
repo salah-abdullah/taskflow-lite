@@ -1,18 +1,20 @@
 import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { IconButtonComponent } from '../../../ui';
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [AsyncPipe, RouterLink],
+  imports: [AsyncPipe, RouterLink, IconButtonComponent],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="topbar">
       <button
-        class="btn btn-ghost btn-icon menu-btn"
+        appIconButton
+        class="menu-btn"
         type="button"
         aria-label="Menu"
         [attr.aria-expanded]="menuOpen()"
@@ -23,12 +25,7 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div class="brand"><span class="brand-logo">✓</span> TaskFlow</div>
       <span class="spacer"></span>
       <span class="chip-static">{{ backendLabel() }}</span>
-      <button
-        class="btn btn-ghost btn-icon"
-        type="button"
-        (click)="theme.toggle()"
-        aria-label="Toggle theme"
-      >
+      <button appIconButton type="button" (click)="theme.toggle()" aria-label="Toggle theme">
         @if ((theme.theme$ | async) === 'dark') {
           <svg viewBox="0 0 24 24" class="ico">
             <circle cx="12" cy="12" r="4" />
@@ -42,18 +39,13 @@ import { ThemeService } from '../../../core/services/theme.service';
           </svg>
         }
       </button>
-      <a class="btn btn-ghost btn-icon" routerLink="/profile" aria-label="Profile">
+      <a appIconButton routerLink="/profile" aria-label="Profile">
         <svg viewBox="0 0 24 24" class="ico">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21a8 8 0 0 1 16 0" />
         </svg>
       </a>
-      <button
-        class="btn btn-ghost btn-icon"
-        type="button"
-        (click)="logout.emit()"
-        aria-label="Log out"
-      >
+      <button appIconButton type="button" (click)="logout.emit()" aria-label="Log out">
         <svg viewBox="0 0 24 24" class="ico">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
         </svg>
