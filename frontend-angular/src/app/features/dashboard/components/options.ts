@@ -1,3 +1,4 @@
+import type { Tone } from '../../../ui';
 import { TaskPriority, TaskStatus } from '../../../core/models/taskflow.models';
 
 export interface Option<T extends string> {
@@ -20,6 +21,12 @@ export const PRIORITY_OPTIONS: Option<TaskPriority>[] = [
 export function labelOf(list: Option<string>[], value: string): string {
   return list.find((o) => o.value === value)?.label ?? value;
 }
+
+export const PRIORITY_TONE: Record<string, Tone> = {
+  LOW: 'neutral',
+  MEDIUM: 'warning',
+  HIGH: 'error',
+};
 
 /** Narrows a raw `<select>` value to a known task status (no cast needed in templates). */
 export function asTaskStatus(value: string): TaskStatus | null {

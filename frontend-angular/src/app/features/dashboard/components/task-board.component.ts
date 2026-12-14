@@ -2,12 +2,13 @@ import { Component, input, output, signal, ChangeDetectionStrategy } from '@angu
 import { NgClass } from '@angular/common';
 import { Task, TaskStatus } from '../../../core/models/taskflow.models';
 import { BoardState } from '../dashboard.store';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
+import { BadgeComponent, IconButtonComponent } from '../../../ui';
+import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
 
 @Component({
   selector: 'app-task-board',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, BadgeComponent, IconButtonComponent],
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -38,7 +39,7 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, asTaskStatus, labelOf } from './optio
                 <div class="k-desc">{{ t.description }}</div>
               }
               <div class="k-foot">
-                <span class="badge" [ngClass]="'badge-' + t.priority">{{ label(t.priority) }}</span>
+                <app-badge [tone]="tone(t.priority)">{{ label(t.priority) }}</app-badge>
                 <span class="k-actions">
                   <select
                     #statusSelect
@@ -51,18 +52,13 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS, asTaskStatus, labelOf } from './optio
                       <option [value]="o.value">{{ o.label }}</option>
                     }
                   </select>
-                  <button
-                    class="btn btn-ghost btn-sm btn-icon"
-                    type="button"
-                    (click)="edit.emit(t)"
-                    aria-label="Edit"
-                  >
+                  <button appIconButton type="button" (click)="edit.emit(t)" aria-label="Edit">
                     <svg viewBox="0 0 24 24" class="ico">
                       <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                     </svg>
                   </button>
                   <button
-                    class="btn btn-danger btn-sm btn-icon"
+                    appIconButton="danger"
                     type="button"
                     (click)="remove.emit(t)"
                     aria-label="Delete"
@@ -95,6 +91,10 @@ export class TaskBoardComponent {
   changeStatus(task: Task, value: string) {
     const status = asTaskStatus(value);
     if (status) this.move.emit({ task, status });
+  }
+
+  tone(priority: string) {
+    return PRIORITY_TONE[priority] ?? 'neutral';
   }
 
   label(priority: string) {
