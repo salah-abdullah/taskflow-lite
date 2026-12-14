@@ -6,9 +6,9 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { AlertComponent, BadgeComponent, ButtonComponent } from '../../ui';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { NgClass } from '@angular/common';
 import { debounceTime } from 'rxjs';
 import { PagedResponse, User, UserRole } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
@@ -27,7 +27,14 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [NgClass, DataPageComponent, DataTableComponent, DataCellDirective],
+  imports: [
+    AlertComponent,
+    BadgeComponent,
+    ButtonComponent,
+    DataPageComponent,
+    DataTableComponent,
+    DataCellDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-data-page
@@ -40,10 +47,10 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
       (filterChange)="onRole($event.value)"
     >
       @if (notice(); as msg) {
-        <div class="alert alert-info" role="status">{{ msg }}</div>
+        <app-alert tone="success">{{ msg }}</app-alert>
       }
       @if (error(); as msg) {
-        <div class="alert alert-error" role="alert">{{ msg }}</div>
+        <app-alert tone="error">{{ msg }}</app-alert>
       }
       <app-data-table
         [columns]="columns"
@@ -66,15 +73,15 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
           <span class="muted">{{ u.email }}</span>
         </ng-template>
         <ng-template appCell="role" let-u>
-          <span class="badge" [ngClass]="u.role === 'ADMIN' ? 'badge-MEDIUM' : 'badge-LOW'">
+          <app-badge [tone]="u.role === 'ADMIN' ? 'warning' : 'neutral'">
             {{ u.role === 'ADMIN' ? 'Admin' : 'User' }}
-          </span>
+          </app-badge>
         </ng-template>
         <ng-template appCell="actions" let-u>
           @if (u.id !== auth.userId()) {
             <button
-              class="btn btn-sm"
-              [ngClass]="u.role === 'ADMIN' ? 'btn-danger' : 'btn-primary'"
+              [appButton]="u.role === 'ADMIN' ? 'danger' : 'filled'"
+              size="sm"
               type="button"
               [disabled]="busyId() === u.id"
               (click)="toggleRole(u)"
