@@ -1,16 +1,22 @@
 import { Component, output, ChangeDetectionStrategy } from '@angular/core';
+import { ButtonComponent, CardComponent, EmptyStateComponent } from '../../../ui';
 
 @Component({
   selector: 'app-empty-projects',
   standalone: true,
+  imports: [ButtonComponent, CardComponent, EmptyStateComponent],
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="card empty">
-      <span class="emoji">🚀</span><b>Start by creating a project</b>
-      <span>Projects keep your tasks in one place</span>
-      <button class="btn btn-primary" type="button" (click)="create.emit()">+ New project</button>
-    </div>
+    <app-card variant="outlined">
+      <app-empty-state
+        icon="🚀"
+        title="Start by creating a project"
+        hint="Projects keep your tasks in one place"
+      >
+        <button appButton type="button" (click)="create.emit()">+ New project</button>
+      </app-empty-state>
+    </app-card>
   `,
 })
 export class EmptyProjectsComponent {
