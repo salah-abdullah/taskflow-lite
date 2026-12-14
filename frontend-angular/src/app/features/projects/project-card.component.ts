@@ -1,8 +1,10 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ButtonComponent, CardComponent } from '../../ui';
 import { Project } from '../../core/models/taskflow.models';
 
 @Component({
   selector: 'app-project-card',
+  imports: [ButtonComponent, CardComponent],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -38,7 +40,7 @@ import { Project } from '../../core/models/taskflow.models';
     }
   `,
   template: `
-    <article class="card proj-card">
+    <app-card variant="outlined" class="proj-card">
       <div class="top">
         <span class="project-dot" aria-hidden="true" [style.background]="color()">{{
           project().name.charAt(0)
@@ -48,13 +50,11 @@ import { Project } from '../../core/models/taskflow.models';
       <p class="muted">{{ project().description || 'No description' }}</p>
       <div class="actions">
         @if (editable()) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="edit.emit()">Edit</button>
+          <button appButton="outlined" size="sm" type="button" (click)="edit.emit()">Edit</button>
         }
-        <button class="btn btn-primary btn-sm" type="button" (click)="open.emit()">
-          Open tasks
-        </button>
+        <button appButton size="sm" type="button" (click)="open.emit()">Open tasks</button>
       </div>
-    </article>
+    </app-card>
   `,
 })
 export class ProjectCardComponent {
