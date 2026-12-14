@@ -11,3 +11,4 @@ export { BadgeComponent, type Tone } from './badge.component';
 export { ChipComponent } from './chip.component';
 export { AlertComponent } from './alert.component';
 export { ProgressComponent } from './progress.component';
+export { EmptyStateComponent } from './empty-state.component';
