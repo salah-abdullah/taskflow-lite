@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { AlertComponent, ProgressComponent } from '../../ui';
 import { Profile } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
 import { ProfileFormComponent } from './profile-form.component';
@@ -8,7 +9,13 @@ import { ProfileStatsComponent } from './profile-stats.component';
 /** Profile page: loads the caller's profile and composes hero, stats and edit form. */
 @Component({
   selector: 'app-profile',
-  imports: [ProfileHeroComponent, ProfileStatsComponent, ProfileFormComponent],
+  imports: [
+    AlertComponent,
+    ProgressComponent,
+    ProfileHeroComponent,
+    ProfileStatsComponent,
+    ProfileFormComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .profile {
@@ -24,13 +31,13 @@ import { ProfileStatsComponent } from './profile-stats.component';
   template: `
     <div class="profile">
       @if (error()) {
-        <div class="card state" role="alert">Could not load your profile. Please try again.</div>
+        <app-alert tone="error">Could not load your profile. Please try again.</app-alert>
       } @else if (profile(); as p) {
         <app-profile-hero [profile]="p" />
         <app-profile-stats [stats]="p.stats" />
         <app-profile-form [profile]="p" (updated)="profile.set($event)" />
       } @else {
-        <div class="card state" role="status">Loading…</div>
+        <app-progress label="Loading profile" />
       }
     </div>
   `,
