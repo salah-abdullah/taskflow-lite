@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { AlertComponent, ButtonComponent } from '../../ui';
 import { AsyncPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Profile, Project } from '../../core/models/taskflow.models';
@@ -14,7 +15,15 @@ const RECENT_PROJECTS = 6;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, DataPageComponent, StatsBarComponent, ProjectCardComponent],
+  imports: [
+    AlertComponent,
+    ButtonComponent,
+    AsyncPipe,
+    RouterLink,
+    DataPageComponent,
+    StatsBarComponent,
+    ProjectCardComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .grid {
@@ -36,7 +45,7 @@ const RECENT_PROJECTS = 6;
   template: `
     <app-data-page [title]="greeting()" [subtitle]="summary()">
       @if (error()) {
-        <div class="card card-pad" role="alert">Could not load your overview.</div>
+        <app-alert tone="error">Could not load your overview.</app-alert>
       } @else if (stats(); as s) {
         <app-stats-bar pageSummary [stats]="s" />
       }
@@ -44,7 +53,7 @@ const RECENT_PROJECTS = 6;
       <section aria-labelledby="recent-title">
         <div class="section-head">
           <h2 id="recent-title">Your projects</h2>
-          <a routerLink="/projects" class="btn btn-ghost btn-sm">View all</a>
+          <a appButton="outlined" size="sm" routerLink="/projects">View all</a>
         </div>
         @if (projects$ | async; as projects) {
           @if (projects.length) {
