@@ -28,6 +28,11 @@ export default tseslint.config(
     },
   },
   {
+    // The UI library mixes element (app-card) and attribute (button[appButton]) components.
+    files: ['src/app/ui/**/*.ts'],
+    rules: { '@angular-eslint/component-selector': 'off' },
+  },
+  {
     files: ['**/*.html'],
     extends: [
       ...angular.configs.templateRecommended,
