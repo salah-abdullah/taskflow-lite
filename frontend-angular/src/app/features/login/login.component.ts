@@ -1,16 +1,14 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime-config.service';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { BackendSwitchComponent } from './backend-switch.component';
+import { LoginHeroComponent } from './login-hero.component';
+import { AuthErrors, AuthMode, apiErrorMessage, validateAuth } from './login.validation';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, BackendSwitchComponent, LoginHeroComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-page">
@@ -152,84 +150,38 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             </button>
           </p>
 
-          <div class="backend">
-            <span>Server</span>
-            <div class="pill-group" role="group" aria-label="Backend server">
-              <button
-                type="button"
-                [class.active]="config.target() === 'nest'"
-                (click)="onBackendChange('nest')"
-              >
-                Nest.js
-              </button>
-              <button
-                type="button"
-                [class.active]="config.target() === 'spring'"
-                (click)="onBackendChange('spring')"
-              >
-                Spring Boot
-              </button>
-            </div>
-          </div>
+          <app-backend-switch />
         </div>
       </main>
 
-      <aside class="auth-hero" aria-hidden="true">
-        <div class="hero-copy">
-          <h2>All your tasks, in one organized place.</h2>
-          <p>Simple project and task tracking for you and your team.</p>
-        </div>
-        <ul class="hero-list">
-          <li>Organize work into projects</li>
-          <li>Track status and priority</li>
-          <li>Pick up where you left off</li>
-        </ul>
-      </aside>
+      <app-login-hero />
     </div>
   `,
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  readonly config = inject(RuntimeConfigService);
-
-  mode = signal<'login' | 'register'>('login');
-  loading = signal(false);
-  showPass = signal(false);
-  errorMsg = signal<string | null>(null);
-  infoMsg = signal<string | null>(null);
-  /** Field messages only appear after the first submit attempt, so typing is not nagged. */
-  submitted = signal(false);
-
   private readonly fb = inject(NonNullableFormBuilder);
+
+  readonly mode = signal<AuthMode>('login');
+  readonly loading = signal(false);
+  readonly showPass = signal(false);
+  readonly errorMsg = signal<string | null>(null);
+  readonly infoMsg = signal<string | null>(null);
+  /** Field messages only appear after the first submit attempt, so typing is not nagged. */
+  readonly submitted = signal(false);
+
   readonly form = this.fb.group({ name: '', email: '', password: '' });
 
-  onBackendChange(target: BackendTarget) {
-    if (target === this.config.target()) return;
-    // A session belongs to one backend: end it (revoked on the old one) before switching.
-    this.auth.logout();
-    this.config.setTarget(target);
-  }
-
-  setMode(mode: 'login' | 'register') {
+  setMode(mode: AuthMode) {
     this.mode.set(mode);
     this.submitted.set(false);
     this.errorMsg.set(null);
     this.infoMsg.set(null);
   }
 
-  /** Mirrors the backend rules (name <= 100, email <= 150, password 8-72 on sign-up). */
-  errors(): { name?: string; email?: string; password?: string } {
-    if (!this.submitted()) return {};
-    const errs: { name?: string; email?: string; password?: string } = {};
-    const { name, email, password } = this.form.getRawValue();
-    const register = this.mode() === 'register';
-    if (register && !name.trim()) errs.name = 'Enter your name.';
-    if (!email.trim()) errs.email = 'Enter your email.';
-    else if (!EMAIL_RE.test(email.trim())) errs.email = 'Enter a valid email address.';
-    if (!password) errs.password = 'Enter your password.';
-    else if (register && password.length < 8) errs.password = 'Use at least 8 characters.';
-    return errs;
+  errors(): AuthErrors {
+    return this.submitted() ? validateAuth(this.mode(), this.form.getRawValue()) : {};
   }
 
   submit() {
@@ -246,9 +198,9 @@ export class LoginComponent {
           this.mode.set('login');
           this.infoMsg.set('Account created successfully. You can now sign in.');
         },
-        error: (err) => {
+        error: (err: unknown) => {
           this.loading.set(false);
-          this.errorMsg.set(err?.error?.messages?.[0] || 'Could not create the account');
+          this.errorMsg.set(apiErrorMessage(err, 'Could not create the account'));
         },
       });
       return;
@@ -256,11 +208,11 @@ export class LoginComponent {
     this.auth.login({ email, password }).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/dashboard']);
+        void this.router.navigate(['/dashboard']);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.loading.set(false);
-        this.errorMsg.set(err?.error?.messages?.[0] || 'Invalid email or password');
+        this.errorMsg.set(apiErrorMessage(err, 'Invalid email or password'));
       },
     });
   }
