@@ -84,12 +84,12 @@ export class ModalShellComponent implements AfterViewInit, OnDestroy {
     const e = event as KeyboardEvent;
     const dialog = this.dialog().nativeElement;
     const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (!items.length) {
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first || !last) {
       e.preventDefault();
       return;
     }
-    const first = items[0];
-    const last = items[items.length - 1];
     const active = document.activeElement;
     if (e.shiftKey && (active === first || active === dialog)) {
       e.preventDefault();

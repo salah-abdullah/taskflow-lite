@@ -268,15 +268,21 @@ export class DashboardStore {
       debounceTime(0),
       switchMap(([id, priority, search]) => {
         const loading: BoardState = { ...EMPTY_BOARD, loading: true, projectId: id };
-        return forkJoin(
-          STATUSES.map((s) =>
-            this.api.getTasks({ projectId: id, status: s, priority, search, page: 1, limit: 100 }),
-          ),
-        ).pipe(
-          map(([todo, prog, done]): BoardState => ({
+        const load = (status: TaskStatus) =>
+          this.api.getTasks({ projectId: id, status, priority, search, page: 1, limit: 100 });
+        return forkJoin({
+          TODO: load('TODO'),
+          IN_PROGRESS: load('IN_PROGRESS'),
+          DONE: load('DONE'),
+        }).pipe(
+          map((pages): BoardState => ({
             loading: false,
             projectId: id,
-            columns: { TODO: todo.items, IN_PROGRESS: prog.items, DONE: done.items },
+            columns: {
+              TODO: pages.TODO.items,
+              IN_PROGRESS: pages.IN_PROGRESS.items,
+              DONE: pages.DONE.items,
+            },
           })),
           catchError(() =>
             this.failWith<BoardState>('Could not load tasks', { ...EMPTY_BOARD, projectId: id }),
