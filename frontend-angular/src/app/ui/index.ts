@@ -1,0 +1,7 @@
+/**
+ * In-house UI library (Material Design 3, no third-party dependency).
+ * Import from here: `import { ButtonComponent, TextFieldComponent } from '../../ui';`
+ * Tokens live in `tokens.css` (listed in angular.json) and map onto the theme variables in styles.css.
+ */
+
+export { ButtonComponent, type ButtonVariant } from './button.component';
