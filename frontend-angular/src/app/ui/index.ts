@@ -5,3 +5,4 @@
  */
 
 export { ButtonComponent, type ButtonVariant } from './button.component';
+export { IconButtonComponent } from './icon-button.component';
