@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { IconButtonComponent } from '../../ui';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Project } from '../../core/models/taskflow.models';
-import { DashboardStore } from '../dashboard/dashboard.store';
+import { TasksStore } from '../tasks/tasks.store';
+import { ProjectsStore } from './projects.store';
 import { EmptyProjectsComponent } from '../dashboard/components/empty-projects.component';
 import {
   NewProject,
@@ -102,10 +102,11 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
   `,
 })
 export class ProjectsComponent {
-  private readonly store = inject(DashboardStore);
+  private readonly store = inject(ProjectsStore);
+  private readonly tasks = inject(TasksStore);
   private readonly router = inject(Router);
 
-  readonly projects = toSignal(this.store.projects$);
+  readonly projects = this.store.projects;
   readonly query = signal('');
   /** Client-side search over name and description. */
   readonly visible = computed(() => {
@@ -123,7 +124,7 @@ export class ProjectsComponent {
   readonly dialog = new FormDialog<Project>();
 
   openTasks(project: Project) {
-    this.store.selectProject(project.id);
+    this.tasks.selectProject(project.id);
     this.router.navigate(['/tasks']);
   }
 
@@ -131,8 +132,8 @@ export class ProjectsComponent {
     const editing = this.dialog.editing();
     this.dialog.submit(
       editing
-        ? this.store.updateProject(editing.id, project.name, project.description)
-        : this.store.createProject(project.name, project.description),
+        ? this.store.update(editing.id, project.name, project.description)
+        : this.store.create(project.name, project.description),
     );
   }
 }

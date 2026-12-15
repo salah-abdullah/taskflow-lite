@@ -2,13 +2,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   linkedSignal,
   signal,
 } from '@angular/core';
 import { AlertComponent, BadgeComponent, ButtonComponent } from '../../ui';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { errorMessage } from '../../core/http/error-message';
+import { ConfirmService } from '../../core/services/confirm.service';
+import { ToastService } from '../../core/services/toast.service';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import { httpResource } from '@angular/common/http';
 import { debounceTime } from 'rxjs';
 import { PagedResponse, User, UserRole } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
@@ -46,9 +51,6 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
       (searchChange)="onSearch($event)"
       (filterChange)="onRole($event.value)"
     >
-      @if (notice(); as msg) {
-        <app-alert tone="success">{{ msg }}</app-alert>
-      }
       @if (error(); as msg) {
         <app-alert tone="error">{{ msg }}</app-alert>
       }
@@ -98,6 +100,9 @@ export class UsersComponent {
   private readonly api = inject(ApiService);
   protected readonly auth = inject(AuthService);
   private readonly config = inject(RuntimeConfigService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly search = signal('');
   readonly roleFilter = signal<UserRole | ''>('');
@@ -123,15 +128,10 @@ export class UsersComponent {
     computation: (next, previous) => next ?? previous?.value ?? EMPTY,
   });
   readonly loading = this.users.isLoading;
-  private readonly actionError = signal<string | null>(null);
   readonly error = computed(() => {
     const e = this.users.error();
-    return (
-      this.actionError() ??
-      (e instanceof HttpErrorResponse ? this.messageOf(e, 'Could not load users') : null)
-    );
+    return e ? errorMessage(e, 'Could not load users') : null;
   });
-  readonly notice = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
 
   readonly columns: DataColumn<User>[] = [
@@ -163,35 +163,37 @@ export class UsersComponent {
     this.page.set(1);
   }
 
-  toggleRole(user: User) {
+  async toggleRole(user: User) {
     const role: UserRole = user.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    const verb = role === 'ADMIN' ? 'make an admin' : 'remove admin rights from';
-    if (!confirm(`Do you want to ${verb} ${user.name} (${user.email})?`)) return;
+    const makeAdmin = role === 'ADMIN';
+    const ok = await this.confirm.ask({
+      title: makeAdmin ? 'Make admin?' : 'Remove admin rights?',
+      message: `${user.name} (${user.email}) will ${makeAdmin ? 'get' : 'lose'} full admin access.`,
+      confirmLabel: makeAdmin ? 'Make admin' : 'Remove admin',
+      tone: makeAdmin ? 'default' : 'danger',
+    });
+    if (!ok) return;
 
     this.busyId.set(user.id);
-    this.notice.set(null);
-    this.actionError.set(null);
-    this.api.updateUserRole(user.id, role).subscribe({
-      next: (updated) => {
-        this.busyId.set(null);
-        this.data.update((d) => ({
-          ...d,
-          items: d.items.map((u) => (u.id === updated.id ? updated : u)),
-        }));
-        this.notice.set(
-          `${updated.name} is now ${updated.role === 'ADMIN' ? 'an admin' : 'a regular user'}. ` +
-            'It applies to their open sessions within 15 minutes.',
-        );
-      },
-      error: (e: HttpErrorResponse) => {
-        this.busyId.set(null);
-        this.actionError.set(this.messageOf(e, 'Could not change the role'));
-      },
-    });
-  }
-
-  private messageOf(e: HttpErrorResponse, fallback: string): string {
-    const m = (e.error as { messages?: unknown } | null)?.messages;
-    return Array.isArray(m) && m.length ? String(m[0]) : fallback;
+    this.api
+      .updateUserRole(user.id, role)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.busyId.set(null);
+          this.data.update((d) => ({
+            ...d,
+            items: d.items.map((u) => (u.id === updated.id ? updated : u)),
+          }));
+          this.toast.success(
+            `${updated.name} is now ${updated.role === 'ADMIN' ? 'an admin' : 'a regular user'}. ` +
+              'It applies to their open sessions within 15 minutes.',
+          );
+        },
+        error: (e: unknown) => {
+          this.busyId.set(null);
+          this.toast.error(errorMessage(e, 'Could not change the role'));
+        },
+      });
   }
 }

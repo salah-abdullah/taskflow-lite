@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import {
   CreateProjectRequest,
   CreateTaskRequest,
@@ -48,6 +49,20 @@ export class ApiService {
     return this.http.get<PagedResponse<Project>>(`${this.config.baseUrl()}/projects`, { params });
   }
 
+  /** Every project of the caller: follows the paging so nothing is silently cut off. */
+  getAllProjects(): Observable<Project[]> {
+    const limit = 100;
+    return this.getProjects(1, limit).pipe(
+      switchMap((first) => {
+        if (first.totalPages <= 1) return of(first.items);
+        const rest = Array.from({ length: first.totalPages - 1 }, (_, i) =>
+          this.getProjects(i + 2, limit),
+        );
+        return forkJoin(rest).pipe(map((pages) => [first, ...pages].flatMap((p) => p.items)));
+      }),
+    );
+  }
+
   createProject(payload: CreateProjectRequest) {
     return this.http.post<Project>(`${this.config.baseUrl()}/projects`, payload);
   }
@@ -56,7 +71,6 @@ export class ApiService {
     return this.http.patch<Project>(`${this.config.baseUrl()}/projects/${projectId}`, payload);
   }
 
-  /** Tasks of every project the caller can see; `projectId` narrows it to one project. */
   /** Tasks of every project the caller can see; projectId narrows it to one project. */
   getTasks(
     options: {

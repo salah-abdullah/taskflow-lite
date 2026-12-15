@@ -1,23 +1,22 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { effect, Injectable, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 const KEY = 'taskflow_theme';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly subject = new BehaviorSubject<Theme>(this.initial());
-  readonly theme$ = this.subject.asObservable();
+  readonly theme = signal<Theme>(this.initial());
 
   constructor() {
-    this.subject.subscribe((t) => {
+    effect(() => {
+      const t = this.theme();
       document.documentElement.setAttribute('data-theme', t);
       localStorage.setItem(KEY, t);
     });
   }
 
   toggle() {
-    this.subject.next(this.subject.value === 'dark' ? 'light' : 'dark');
+    this.theme.update((t) => (t === 'dark' ? 'light' : 'dark'));
   }
 
   private initial(): Theme {

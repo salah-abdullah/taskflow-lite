@@ -1,11 +1,10 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { Task, TaskStatus } from '../../../core/models/taskflow.models';
+import { PagedResponse, Task, TaskStatus } from '../../../core/models/taskflow.models';
 import {
   DataCellDirective,
   DataColumn,
   DataTableComponent,
 } from '../../../shared/data-table/data-table.component';
-import { ListState } from '../dashboard.store';
 import { BadgeComponent, IconButtonComponent } from '../../../ui';
 import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
 
@@ -19,7 +18,7 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
     <app-data-table
       [columns]="columns"
       [rows]="list().items"
-      [loading]="list().loading"
+      [loading]="loading()"
       [paging]="list()"
       itemLabel="tasks"
       emptyTitle="No tasks"
@@ -72,7 +71,8 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
   `,
 })
 export class TaskListComponent {
-  readonly list = input.required<ListState>();
+  readonly list = input.required<PagedResponse<Task>>();
+  readonly loading = input(false);
   /** Project names by id, for the Project column. */
   readonly projectNames = input<Record<number, string>>({});
   readonly move = output<{ task: Task; status: TaskStatus }>();

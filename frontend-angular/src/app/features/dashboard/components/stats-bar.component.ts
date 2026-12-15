@@ -1,7 +1,14 @@
 import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { Stats } from '../dashboard.store';
 import { STATUS_OPTIONS } from './options';
+
+export interface Stats {
+  TODO: number;
+  IN_PROGRESS: number;
+  DONE: number;
+  total: number;
+  percent: number;
+}
 
 @Component({
   selector: 'app-stats-bar',

@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AlertComponent, ButtonComponent } from '../../ui';
-import { AsyncPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Profile, Project } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
 import { DataPageComponent } from '../../shared/data-page/data-page.component';
 import { ProjectCardComponent } from '../projects/project-card.component';
-import { StatsBarComponent } from './components/stats-bar.component';
-import { DashboardStore, Stats } from './dashboard.store';
+import { ProjectsStore } from '../projects/projects.store';
+import { TasksStore } from '../tasks/tasks.store';
+import { Stats, StatsBarComponent } from './components/stats-bar.component';
 
 const RECENT_PROJECTS = 6;
 
@@ -18,7 +19,6 @@ const RECENT_PROJECTS = 6;
   imports: [
     AlertComponent,
     ButtonComponent,
-    AsyncPipe,
     RouterLink,
     DataPageComponent,
     StatsBarComponent,
@@ -55,7 +55,7 @@ const RECENT_PROJECTS = 6;
           <h2 id="recent-title">Your projects</h2>
           <a appButton="outlined" size="sm" routerLink="/projects">View all</a>
         </div>
-        @if (projects$ | async; as projects) {
+        @if (projects(); as projects) {
           @if (projects.length) {
             <div class="grid" style="margin-top: 12px">
               @for (p of recent(projects); track p.id) {
@@ -74,10 +74,11 @@ const RECENT_PROJECTS = 6;
 })
 export class DashboardComponent {
   private readonly api = inject(ApiService);
-  private readonly store = inject(DashboardStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tasks = inject(TasksStore);
   private readonly router = inject(Router);
 
-  readonly projects$ = this.store.projects$;
+  readonly projects = this.projectsStore.projects;
   readonly profile = signal<Profile | null>(null);
   readonly error = signal(false);
 
@@ -105,10 +106,13 @@ export class DashboardComponent {
   });
 
   constructor() {
-    this.api.getProfile().subscribe({
-      next: (p) => this.profile.set(p),
-      error: () => this.error.set(true),
-    });
+    this.api
+      .getProfile()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (p) => this.profile.set(p),
+        error: () => this.error.set(true),
+      });
   }
 
   recent(projects: Project[]) {
@@ -116,7 +120,7 @@ export class DashboardComponent {
   }
 
   openTasks(project: Project) {
-    this.store.selectProject(project.id);
+    this.tasks.selectProject(project.id);
     this.router.navigate(['/tasks']);
   }
 }
