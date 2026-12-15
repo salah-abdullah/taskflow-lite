@@ -1,7 +1,14 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ButtonComponent, DialogComponent, SelectComponent, TextFieldComponent } from './index';
+import { vi } from 'vitest';
+import {
+  ButtonComponent,
+  ConfirmDialogComponent,
+  DialogComponent,
+  SelectComponent,
+  TextFieldComponent,
+} from './index';
 
 @Component({
   imports: [ReactiveFormsModule, TextFieldComponent, SelectComponent, ButtonComponent],
@@ -87,5 +94,31 @@ describe('ui library', () => {
     expect(el.querySelector('[role=dialog]')!.getAttribute('aria-labelledby')).toBe(
       el.querySelector('h2')!.id,
     );
+  });
+});
+
+describe('app-confirm-dialog', () => {
+  it('emits confirmed / cancelled from its two buttons', () => {
+    const fixture = TestBed.createComponent(ConfirmDialogComponent);
+    fixture.componentRef.setInput('title', 'Delete?');
+    fixture.componentRef.setInput('message', 'Gone for good.');
+    fixture.componentRef.setInput('confirmLabel', 'Delete');
+    fixture.componentRef.setInput('tone', 'danger');
+    const confirmed = vi.fn();
+    const cancelled = vi.fn();
+    fixture.componentInstance.confirmed.subscribe(confirmed);
+    fixture.componentInstance.cancelled.subscribe(cancelled);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('h2')?.textContent).toBe('Delete?');
+    const buttons = el.querySelectorAll<HTMLButtonElement>('button');
+    expect(buttons[1]?.textContent?.trim()).toBe('Delete');
+    expect(buttons[1]?.getAttribute('data-variant')).toBe('danger');
+
+    buttons[0]?.click();
+    buttons[1]?.click();
+    expect(cancelled).toHaveBeenCalledOnce();
+    expect(confirmed).toHaveBeenCalledOnce();
   });
 });

@@ -25,6 +25,7 @@
   --md-sys-color-outline-variant: var(--border);
   --md-sys-color-inverse-surface: #1e293b;
   --md-sys-color-inverse-on-surface: #f1f5f9;
+  --md-sys-color-inverse-primary: #a5b4fc;
 
   --md-sys-shape-xs: 4px;
   --md-sys-shape-sm: 8px;
