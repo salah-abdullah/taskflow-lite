@@ -67,6 +67,31 @@ describe('AuthService', () => {
     req.flush(tokens(3));
   });
 
+  it('reuses tokens another tab already rotated instead of replaying the old one', () => {
+    signIn();
+
+    const results: string[] = [];
+    const pending = auth.refresh(); // captured refresh-1 ...
+    localStorage.setItem('taskflow_token', 'access-2'); // ... then another tab rotated it
+    localStorage.setItem('taskflow_refresh_token', 'refresh-2');
+    pending.subscribe((r) => results.push(r.accessToken));
+
+    http.expectNone(`${base}/auth/refresh`); // no stale token sent
+    expect(results).toEqual(['access-2']);
+    expect(auth.token()).toBe('access-2');
+  });
+
+  it('follows a logout made in another tab', () => {
+    signIn();
+
+    localStorage.removeItem('taskflow_token');
+    localStorage.removeItem('taskflow_refresh_token');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'taskflow_refresh_token' }));
+
+    expect(auth.signedIn()).toBe(false);
+    expect(auth.token()).toBeNull();
+  });
+
   it('logout clears the session locally and revokes it server-side', () => {
     signIn();
 
