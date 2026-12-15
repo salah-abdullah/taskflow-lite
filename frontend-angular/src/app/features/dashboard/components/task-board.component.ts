@@ -1,7 +1,7 @@
 import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Task, TaskStatus } from '../../../core/models/taskflow.models';
-import { BoardState } from '../dashboard.store';
+import { Board } from '../../tasks/tasks.store';
 import { BadgeComponent, IconButtonComponent } from '../../../ui';
 import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf } from './options';
 
@@ -12,10 +12,12 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
   host: { style: 'display: block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="board" [class.dim]="board().loading">
+    <section class="board" [class.dim]="loading()" [attr.aria-busy]="loading()">
       @for (s of statuses; track s.value) {
         <div
           class="column"
+          role="group"
+          [attr.aria-label]="s.label"
           [class.over]="overCol() === s.value"
           (dragover)="onDragOver($event, s.value)"
           (dragleave)="overCol.set(null)"
@@ -23,7 +25,7 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
         >
           <div class="col-head">
             <span><span class="dot" [ngClass]="'dot-' + s.value"></span>{{ s.label }}</span>
-            <span class="count">{{ board().columns[s.value].length }}</span>
+            <span class="count" [attr.title]="countTitle(s.value)">{{ countLabel(s.value) }}</span>
           </div>
           @for (t of board().columns[s.value]; track t.id) {
             <article
@@ -71,7 +73,7 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
               </div>
             </article>
           } @empty {
-            <div class="col-empty">{{ board().loading ? '…' : 'Drag a task here' }}</div>
+            <div class="col-empty">{{ loading() ? '…' : 'Drag a task here' }}</div>
           }
         </div>
       }
@@ -79,7 +81,8 @@ import { PRIORITY_OPTIONS, PRIORITY_TONE, STATUS_OPTIONS, asTaskStatus, labelOf 
   `,
 })
 export class TaskBoardComponent {
-  readonly board = input.required<BoardState>();
+  readonly board = input.required<Board>();
+  readonly loading = input(false);
   readonly move = output<{ task: Task; status: TaskStatus }>();
   readonly remove = output<Task>();
   readonly edit = output<Task>();
@@ -91,6 +94,21 @@ export class TaskBoardComponent {
   changeStatus(task: Task, value: string) {
     const status = asTaskStatus(value);
     if (status) this.move.emit({ task, status });
+  }
+
+  /** "100 / 230" when the server holds more cards than the column loaded. */
+  countLabel(status: TaskStatus) {
+    const shown = this.board().columns[status].length;
+    const total = this.board().totals[status];
+    return total > shown ? `${shown} / ${total}` : String(shown);
+  }
+
+  countTitle(status: TaskStatus) {
+    const shown = this.board().columns[status].length;
+    const total = this.board().totals[status];
+    return total > shown
+      ? `Showing the first ${shown} of ${total} tasks. Narrow the filters to see the rest.`
+      : null;
   }
 
   tone(priority: string) {

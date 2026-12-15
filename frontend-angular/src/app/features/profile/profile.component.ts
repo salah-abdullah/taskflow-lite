@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AlertComponent, ProgressComponent } from '../../ui';
 import { Profile } from '../../core/models/taskflow.models';
 import { ApiService } from '../../core/services/api.service';
@@ -49,9 +50,12 @@ export class ProfileComponent {
   readonly error = signal(false);
 
   constructor() {
-    this.api.getProfile().subscribe({
-      next: (p) => this.profile.set(p),
-      error: () => this.error.set(true),
-    });
+    this.api
+      .getProfile()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (p) => this.profile.set(p),
+        error: () => this.error.set(true),
+      });
   }
 }

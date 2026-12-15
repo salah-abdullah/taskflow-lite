@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { DashboardStore } from '../dashboard/dashboard.store';
+import { TasksStore } from '../tasks/tasks.store';
+import { ProjectsStore } from './projects.store';
 import { ProjectsComponent } from './projects.component';
 
 describe('ProjectsComponent create dialog', () => {
@@ -13,7 +14,8 @@ describe('ProjectsComponent create dialog', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        DashboardStore,
+        ProjectsStore,
+        TasksStore,
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -25,10 +27,14 @@ describe('ProjectsComponent create dialog', () => {
       .flush({
         items: [],
         page: 1,
-        limit: 50,
+        limit: 100,
         totalItems: 0,
         totalPages: 0,
       });
+    // TasksStore (injected for the "open tasks" link) loads the task list on creation
+    http
+      .match((r) => r.method === 'GET' && r.url.includes('/tasks'))
+      .forEach((r) => r.flush({ items: [], page: 1, limit: 10, totalItems: 0, totalPages: 1 }));
     fixture.detectChanges();
 
     el.querySelector<HTMLButtonElement>('.new-btn')!.click();

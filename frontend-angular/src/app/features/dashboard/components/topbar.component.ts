@@ -1,5 +1,4 @@
 import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IconButtonComponent } from '../../../ui';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -7,7 +6,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, IconButtonComponent],
+  imports: [RouterLink, IconButtonComponent],
   host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -25,8 +24,14 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div class="brand"><span class="brand-logo">✓</span> TaskFlow</div>
       <span class="spacer"></span>
       <span class="chip-static">{{ backendLabel() }}</span>
-      <button appIconButton type="button" (click)="theme.toggle()" aria-label="Toggle theme">
-        @if ((theme.theme$ | async) === 'dark') {
+      <button
+        appIconButton
+        type="button"
+        (click)="theme.toggle()"
+        aria-label="Dark mode"
+        [attr.aria-pressed]="theme.theme() === 'dark'"
+      >
+        @if (theme.theme() === 'dark') {
           <svg viewBox="0 0 24 24" class="ico">
             <circle cx="12" cy="12" r="4" />
             <path
