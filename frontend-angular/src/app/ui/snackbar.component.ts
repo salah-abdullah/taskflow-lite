@@ -39,15 +39,15 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       background: none;
       padding: 4px 8px;
       border-radius: var(--md-sys-shape-xs);
-      color: #a5b4fc;
+      color: var(--md-sys-color-inverse-primary);
       font-weight: 700;
       cursor: pointer;
     }
   `,
   template: `
-    <div aria-live="polite">
+    <div [attr.aria-live]="kind() === 'error' ? 'assertive' : 'polite'">
       @if (message(); as msg) {
-        <div class="bar" role="status">
+        <div class="bar" [attr.role]="kind() === 'error' ? 'alert' : 'status'">
           <span class="msg">{{ msg }}</span>
           @if (actionLabel(); as label) {
             <button type="button" (click)="action.emit()">{{ label }}</button>
@@ -60,5 +60,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 export class SnackbarComponent {
   readonly message = input<string | null>(null);
   readonly actionLabel = input('');
+  /** Errors are announced immediately (role=alert); everything else politely. */
+  readonly kind = input<'info' | 'success' | 'error'>('info');
   readonly action = output<void>();
 }
