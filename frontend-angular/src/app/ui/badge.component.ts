@@ -1,51 +1,25 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'error';
+
+const BASE =
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.78rem] font-bold whitespace-nowrap before:size-1.5 before:rounded-full before:bg-current before:content-['']";
+const TONE: Record<Tone, string> = {
+  neutral: 'bg-surface-2 text-muted',
+  primary: 'bg-primary-soft text-primary',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  error: 'bg-danger-soft text-danger',
+};
 
 /** Small status label with a coloured dot: `<app-badge tone="success">Done</app-badge>`. */
 @Component({
   selector: 'app-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-tone]': 'tone()' },
-  styles: `
-    :host {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
-      border-radius: var(--md-sys-shape-full);
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-      background: var(--md-sys-color-surface-variant);
-      color: var(--md-sys-color-on-surface-variant);
-    }
-    :host::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-    :host([data-tone='primary']) {
-      background: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
-    }
-    :host([data-tone='success']) {
-      background: var(--md-sys-color-success-container);
-      color: var(--md-sys-color-success);
-    }
-    :host([data-tone='warning']) {
-      background: var(--md-sys-color-warning-container);
-      color: var(--md-sys-color-warning);
-    }
-    :host([data-tone='error']) {
-      background: var(--md-sys-color-error-container);
-      color: var(--md-sys-color-error);
-    }
-  `,
+  host: { '[class]': 'classes()' },
   template: `<ng-content />`,
 })
 export class BadgeComponent {
   readonly tone = input<Tone>('neutral');
+  protected readonly classes = computed(() => `${BASE} ${TONE[this.tone()]}`);
 }

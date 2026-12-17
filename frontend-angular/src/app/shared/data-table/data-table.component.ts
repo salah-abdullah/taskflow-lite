@@ -54,25 +54,40 @@ export class DataCellDirective {
   selector: 'app-data-table',
   standalone: true,
   imports: [NgTemplateOutlet, ButtonComponent, CardComponent],
-  host: { style: 'display: block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-card variant="outlined" style="padding: 0">
+    <app-card variant="outlined" pad="p-0">
       @if (loading() && rows().length === 0) {
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
+        <div
+          class="mx-3.5 my-2.5 h-16 animate-shimmer rounded-ctl bg-[linear-gradient(90deg,var(--surface-2)_25%,var(--border)_50%,var(--surface-2)_75%)] bg-[length:200%_100%]"
+        ></div>
+        <div
+          class="mx-3.5 my-2.5 h-16 animate-shimmer rounded-ctl bg-[linear-gradient(90deg,var(--surface-2)_25%,var(--border)_50%,var(--surface-2)_75%)] bg-[length:200%_100%]"
+        ></div>
+        <div
+          class="mx-3.5 my-2.5 h-16 animate-shimmer rounded-ctl bg-[linear-gradient(90deg,var(--surface-2)_25%,var(--border)_50%,var(--surface-2)_75%)] bg-[length:200%_100%]"
+        ></div>
       } @else if (rows().length === 0) {
-        <div class="empty">
-          <span class="emoji">{{ emptyIcon() }}</span><b>{{ emptyTitle() }}</b
+        <div class="flex flex-col items-center gap-1.5 px-4 py-14 text-center text-muted">
+          <span
+            class="mb-2 grid size-[72px] place-items-center rounded-[22px] bg-primary-soft text-[2rem]"
+            >{{ emptyIcon() }}</span><b class="text-fg">{{ emptyTitle() }}</b
           ><span>{{ emptyHint() }}</span>
         </div>
       } @else {
-        <table class="data-table" [class.dim]="loading()">
-          <thead>
+        <table
+          class="block w-full lg:table lg:border-collapse"
+          [class.pointer-events-none]="loading()"
+          [class.opacity-55]="loading()"
+        >
+          <thead class="hidden lg:table-header-group">
             <tr>
               @for (col of columns(); track col.key) {
-                <th scope="col">
+                <th
+                  class="border-b border-line bg-surface-2 px-4 py-3 text-start align-middle text-[0.78rem] font-bold tracking-[0.04em] text-muted uppercase"
+                  scope="col"
+                >
                   @if (col.kind === 'actions') {
                     <span class="sr-only">{{ col.header }}</span>
                   } @else {
@@ -82,13 +97,15 @@ export class DataCellDirective {
               }
             </tr>
           </thead>
-          <tbody>
+          <tbody class="block lg:table-row-group">
             @for (row of rows(); track trackBy()(row)) {
-              <tr>
+              <tr
+                class="grid grid-cols-[1fr_auto] items-center gap-x-2.5 gap-y-2 border-b border-line p-3.5 transition-colors duration-[120ms] last:border-b-0 hover:bg-surface-2 lg:table-row lg:border-0 lg:p-0 lg:last:*:border-b-0"
+              >
                 @for (col of columns(); track col.key) {
                   <td
-                    [class.c-primary]="col.kind === 'primary'"
-                    [class.c-actions]="col.kind === 'actions'"
+                    class="col-start-1 block p-0 lg:table-cell lg:border-b lg:border-line lg:px-4 lg:py-3 lg:text-start lg:align-middle"
+                    [class]="cellClass(col.kind)"
                   >
                     @if (cellMap().get(col.key); as tpl) {
                       <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row }" />
@@ -102,7 +119,9 @@ export class DataCellDirective {
           </tbody>
         </table>
         @if (paging(); as p) {
-          <div class="pagination">
+          <div
+            class="flex items-center justify-between gap-2 rounded-b-card border-t border-line bg-surface-2 px-3.5 py-3"
+          >
             <button
               appButton="outlined"
               size="sm"
@@ -112,7 +131,9 @@ export class DataCellDirective {
             >
               ← Previous
             </button>
-            <span>{{ p.page }} / {{ p.totalPages }} · {{ p.totalItems }} {{ itemLabel() }}</span>
+            <span class="text-center text-[0.88rem] text-muted"
+              >{{ p.page }} / {{ p.totalPages }} · {{ p.totalItems }} {{ itemLabel() }}</span
+            >
             <button
               appButton="outlined"
               size="sm"
@@ -148,6 +169,14 @@ export class DataTableComponent<T extends object> {
   protected readonly cellMap = computed(
     () => new Map(this.cells().map((c) => [c.name(), c.template] as const)),
   );
+
+  /** Primary cell spans the card on mobile; the actions cell sits at the right, centred over two rows. */
+  protected cellClass(kind: DataColumnKind | undefined): string {
+    if (kind === 'primary')
+      return 'col-[1/-1] font-semibold [word-break:break-word] [&>span:first-child]:font-semibold';
+    if (kind === 'actions') return 'col-start-2 row-[2/span_2] self-center lg:text-end';
+    return '';
+  }
 
   protected read(col: DataColumn<T>, row: T) {
     return col.value ? col.value(row) : (row as Record<string, unknown>)[col.key];

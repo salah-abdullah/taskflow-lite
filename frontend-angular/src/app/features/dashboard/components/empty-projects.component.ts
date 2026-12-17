@@ -5,7 +5,7 @@ import { ButtonComponent, CardComponent, EmptyStateComponent } from '../../../ui
   selector: 'app-empty-projects',
   standalone: true,
   imports: [ButtonComponent, CardComponent, EmptyStateComponent],
-  host: { style: 'display: block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-card variant="outlined">

@@ -8,137 +8,43 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 @Component({
   selector: 'app-profile-hero',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .hero {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 20px;
-      padding: 28px;
-      color: #fff;
-      border-radius: calc(var(--radius) + 6px);
-      background: var(--grad, var(--primary));
-      box-shadow: var(--shadow-lg, var(--shadow));
-    }
-    .hero::before,
-    .hero::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
-      pointer-events: none;
-    }
-    .hero::before {
-      width: 240px;
-      height: 240px;
-      inset-inline-end: -70px;
-      top: -110px;
-    }
-    .hero::after {
-      width: 160px;
-      height: 160px;
-      inset-inline-start: -50px;
-      bottom: -90px;
-      background: rgba(255, 255, 255, 0.09);
-    }
-    .avatar {
-      position: relative;
-      z-index: 1;
-      width: 92px;
-      height: 92px;
-      flex: none;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 2.4rem;
-      font-weight: 800;
-      background: rgba(255, 255, 255, 0.22);
-      border: 3px solid rgba(255, 255, 255, 0.6);
-      backdrop-filter: blur(6px);
-    }
-    .who {
-      position: relative;
-      z-index: 1;
-      flex: 1 1 200px;
-      min-width: 0;
-    }
-    .who h1 {
-      margin: 0;
-      font-size: 1.7rem;
-      letter-spacing: -0.02em;
-      overflow-wrap: anywhere;
-    }
-    .who p {
-      margin: 2px 0 10px;
-      opacity: 0.88;
-      overflow-wrap: anywhere;
-    }
-    .role {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      padding: 3px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
-    }
-    .ring {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      flex: none;
-      z-index: 1;
-      margin-bottom: 14px;
-    }
-    .ring svg {
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
-    .ring circle {
-      fill: none;
-      stroke-width: 9;
-    }
-    .ring .track {
-      stroke: rgba(255, 255, 255, 0.25);
-    }
-    .ring .value {
-      stroke: #fff;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.6s ease;
-    }
-    .ring b {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      font-size: 1.35rem;
-    }
-    .ring small {
-      position: absolute;
-      inset-inline: 0;
-      bottom: -20px;
-      text-align: center;
-      font-size: 0.72rem;
-      opacity: 0.85;
-    }
-  `,
+  host: { class: 'block' },
   template: `
     @let p = profile();
-    <section class="hero" aria-label="Profile">
-      <div class="avatar" aria-hidden="true">{{ initial() }}</div>
-      <div class="who">
-        <h1>{{ p.name }}</h1>
-        <p>{{ p.email }}</p>
-        <span class="role">{{ p.role }}</span>
+    <section
+      class="relative flex flex-wrap items-center gap-5 overflow-hidden rounded-[calc(var(--r-card)+6px)] bg-brand p-7 text-white shadow-lift before:pointer-events-none before:absolute before:-end-[70px] before:-top-[110px] before:size-60 before:rounded-full before:bg-white/14 before:content-[''] after:pointer-events-none after:absolute after:-start-[50px] after:-bottom-[90px] after:size-40 after:rounded-full after:bg-white/9 after:content-['']"
+      aria-label="Profile"
+    >
+      <div
+        class="relative z-1 grid size-[92px] flex-none place-items-center rounded-full border-[3px] border-white/60 bg-white/22 text-[2.4rem] font-extrabold backdrop-blur-[6px]"
+        aria-hidden="true"
+      >
+        {{ initial() }}
       </div>
-      <div class="ring" role="img" [attr.aria-label]="'Completion ' + percentDone() + ' percent'">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="track" cx="50" cy="50" [attr.r]="radius" />
+      <div class="relative z-1 min-w-0 flex-[1_1_200px]">
+        <h1 class="m-0 text-[1.7rem] font-bold tracking-[-0.02em] [overflow-wrap:anywhere]">
+          {{ p.name }}
+        </h1>
+        <p class="mt-0.5 mb-2.5 opacity-88 [overflow-wrap:anywhere]">{{ p.email }}</p>
+        <span
+          class="inline-block rounded-full bg-white/22 px-3 py-[3px] text-xs font-bold tracking-[0.06em]"
+          >{{ p.role }}</span
+        >
+      </div>
+      <div
+        class="relative z-1 mb-3.5 size-24 flex-none"
+        role="img"
+        [attr.aria-label]="'Completion ' + percentDone() + ' percent'"
+      >
+        <svg class="size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
           <circle
-            class="value"
+            class="fill-none stroke-white/25 [stroke-width:9]"
+            cx="50"
+            cy="50"
+            [attr.r]="radius"
+          />
+          <circle
+            class="fill-none stroke-white [stroke-linecap:round] [stroke-width:9] transition-[stroke-dashoffset] duration-[600ms] ease-[ease]"
             cx="50"
             cy="50"
             [attr.r]="radius"
@@ -146,8 +52,10 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
             [attr.stroke-dashoffset]="ringOffset()"
           />
         </svg>
-        <b>{{ percentDone() }}%</b>
-        <small>completed</small>
+        <b class="absolute inset-0 grid place-items-center text-[1.35rem]">{{ percentDone() }}%</b>
+        <small class="absolute inset-x-0 -bottom-5 text-center text-[0.72rem] opacity-85"
+          >completed</small
+        >
       </div>
     </section>
   `,

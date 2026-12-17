@@ -1,7 +1,7 @@
 /**
  * In-house UI library (Material Design 3, no third-party dependency).
  * Import from here: `import { ButtonComponent, TextFieldComponent } from '../../ui';`
- * Tokens live in `tokens.css` (listed in angular.json) and map onto the theme variables in styles.css.
+ * Styled with Tailwind utilities; colours and radii come from the theme in styles.css.
  */
 export { AlertComponent } from './alert.component';
 export { BadgeComponent, type Tone } from './badge.component';

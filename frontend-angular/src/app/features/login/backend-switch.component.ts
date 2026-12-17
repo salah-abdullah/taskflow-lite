@@ -6,14 +6,23 @@ import { BackendTarget, RuntimeConfigService } from '../../core/services/runtime
 @Component({
   selector: 'app-backend-switch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'backend' },
+  host: { class: 'flex items-center justify-between gap-2.5 border-t border-line pt-4' },
   template: `
-    <span>Server</span>
-    <div class="pill-group" role="group" aria-label="Backend server">
+    <span class="text-[0.82rem] font-semibold text-muted">Server</span>
+    <div
+      class="flex gap-0.5 rounded-full border border-line bg-surface-2 p-[3px]"
+      role="group"
+      aria-label="Backend server"
+    >
       @for (o of options; track o.value) {
         <button
           type="button"
-          [class.active]="config.target() === o.value"
+          class="rounded-full border-0 px-3 py-1.5 text-[0.8rem] font-semibold transition-all duration-150"
+          [class]="
+            config.target() === o.value
+              ? 'bg-primary text-white shadow-[0_2px_8px_rgba(99,102,241,0.4)]'
+              : 'bg-transparent text-muted'
+          "
           (click)="select(o.value)"
         >
           {{ o.label }}

@@ -6,48 +6,21 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'progressbar',
+    class: 'relative block h-1 overflow-hidden rounded-full bg-primary-soft',
     '[attr.aria-label]': 'label()',
     'aria-valuemin': '0',
     'aria-valuemax': '100',
     '[attr.aria-valuenow]': 'clamped()',
-    '[class.indeterminate]': 'clamped() === null',
   },
-  styles: `
-    :host {
-      position: relative;
-      display: block;
-      height: 4px;
-      overflow: hidden;
-      border-radius: var(--md-sys-shape-full);
-      background: var(--md-sys-color-primary-container);
-    }
-    .bar {
-      height: 100%;
-      border-radius: inherit;
-      background: var(--md-sys-color-primary);
-      transition: width var(--md-sys-motion-standard);
-    }
-    :host(.indeterminate) .bar {
-      width: 40%;
-      animation: slide 1.4s ease-in-out infinite;
-    }
-    @keyframes slide {
-      from {
-        transform: translateX(-100%);
-      }
-      to {
-        transform: translateX(250%);
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host(.indeterminate) .bar {
-        animation: none;
-        width: 100%;
-        opacity: 0.5;
-      }
-    }
-  `,
-  template: `<div class="bar" [style.width.%]="clamped()"></div>`,
+  template: `<div
+    class="h-full rounded-[inherit] bg-primary transition-[width] duration-200 ease-m3"
+    [class]="
+      clamped() === null
+        ? 'w-2/5 animate-[ui-slide_1.4s_ease-in-out_infinite] motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-50'
+        : ''
+    "
+    [style.width.%]="clamped()"
+  ></div>`,
 })
 export class ProgressComponent {
   readonly value = input<number | null>(null);

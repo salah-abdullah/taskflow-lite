@@ -52,7 +52,7 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
               <span>{{ p.name }}</span>
             </ng-template>
             <ng-template appCell="description" let-p>
-              <span class="muted">{{ p.description || 'No description' }}</span>
+              <span class="text-muted">{{ p.description || 'No description' }}</span>
             </ng-template>
             <ng-template appCell="actions" let-p>
               <button
@@ -85,7 +85,9 @@ import { FormDialog } from '../../shared/data-page/form-dialog';
           <app-empty-projects (create)="dialog.show()" />
         }
       } @else {
-        <div class="skeleton sk-sm"></div>
+        <div
+          class="h-11 animate-shimmer rounded-ctl bg-[linear-gradient(90deg,var(--surface-2)_25%,var(--border)_50%,var(--surface-2)_75%)] bg-[length:200%_100%]"
+        ></div>
       }
     </app-data-page>
 

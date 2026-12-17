@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+type IconButtonVariant = 'standard' | 'tonal' | 'outlined' | 'danger';
+
+const BASE =
+  "relative inline-grid size-10 cursor-pointer place-items-center overflow-hidden rounded-full border p-0 before:pointer-events-none before:absolute before:inset-0 before:bg-current before:opacity-0 before:transition-opacity before:duration-200 before:ease-m3 before:content-[''] hover:before:opacity-8 focus-visible:before:opacity-12 active:before:opacity-12 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-38 " +
+  '[&_svg:not(.ico)]:size-[22px] [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2 [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]';
+
+const VARIANT: Record<IconButtonVariant, string> = {
+  standard: 'border-transparent bg-transparent text-muted',
+  tonal: 'border-transparent bg-primary-soft text-primary',
+  outlined: 'border-line bg-transparent text-muted',
+  danger: 'border-transparent bg-transparent text-danger',
+};
 
 /**
  * Material 3 icon button (round, 40px). Project an `<svg>` and always set `aria-label`:
@@ -7,68 +20,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'button[appIconButton], a[appIconButton]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-variant]': 'variant()' },
-  styles: `
-    :host {
-      position: relative;
-      display: inline-grid;
-      place-items: center;
-      width: 40px;
-      height: 40px;
-      padding: 0;
-      overflow: hidden;
-      border: 1px solid transparent;
-      border-radius: var(--md-sys-shape-full);
-      background: transparent;
-      color: var(--md-sys-color-on-surface-variant);
-      cursor: pointer;
-    }
-    :host::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: currentColor;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity var(--md-sys-motion-standard);
-    }
-    :host(:hover)::before {
-      opacity: var(--md-sys-state-hover);
-    }
-    :host(:focus-visible)::before,
-    :host(:active)::before {
-      opacity: var(--md-sys-state-focus);
-    }
-    :host(:disabled) {
-      opacity: 0.38;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-    :host([data-variant='tonal']) {
-      background: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
-    }
-    :host([data-variant='outlined']) {
-      border-color: var(--md-sys-color-outline-variant);
-    }
-    :host([data-variant='danger']) {
-      color: var(--md-sys-color-error);
-    }
-    ::ng-deep :host svg {
-      width: 22px;
-      height: 22px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-  `,
+  host: { '[class]': 'classes()' },
   template: `<ng-content />`,
 })
 export class IconButtonComponent {
-  readonly variant = input<
-    'standard' | 'tonal' | 'outlined' | 'danger',
-    '' | 'standard' | 'tonal' | 'outlined' | 'danger'
-  >('standard', { alias: 'appIconButton', transform: (v) => v || 'standard' });
+  readonly variant = input<IconButtonVariant, '' | IconButtonVariant>('standard', {
+    alias: 'appIconButton',
+    transform: (v) => v || 'standard',
+  });
+
+  protected readonly classes = computed(() => `${BASE} ${VARIANT[this.variant()]}`);
 }

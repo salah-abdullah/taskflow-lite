@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   forwardRef,
   input,
@@ -9,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { OUTLINED_FIELD_STYLES } from './field-styles';
+import { fieldControl, fieldLabel, fieldSupport } from './field-styles';
 
 let nextId = 0;
 
@@ -28,13 +29,13 @@ let nextId = 0;
       multi: true,
     },
   ],
-  styles: OUTLINED_FIELD_STYLES,
+  host: { class: 'block' },
   template: `
-    <div class="box" [class.invalid]="!!error()">
+    <div class="">
       @if (multiline()) {
         <textarea
           #control
-          class="control"
+          [class]="controlClass()"
           placeholder=" "
           [rows]="rows()"
           [id]="id"
@@ -51,7 +52,7 @@ let nextId = 0;
       } @else {
         <input
           #control
-          class="control"
+          [class]="controlClass()"
           placeholder=" "
           [type]="type()"
           [id]="id"
@@ -66,12 +67,12 @@ let nextId = 0;
           (blur)="onTouched()"
         />
       }
-      <label [for]="id">{{ label() }}</label>
+      <label [for]="id" [class]="labelClass()">{{ label() }}</label>
     </div>
     @if (error(); as msg) {
-      <div class="support error" [id]="supportId" role="alert">{{ msg }}</div>
+      <div [class]="supportClass(true)" [id]="supportId" role="alert">{{ msg }}</div>
     } @else if (hint()) {
-      <div class="support" [id]="supportId">{{ hint() }}</div>
+      <div [class]="supportClass(false)" [id]="supportId">{{ hint() }}</div>
     }
   `,
 })
@@ -94,6 +95,14 @@ export class TextFieldComponent implements ControlValueAccessor, AfterViewInit {
   readonly rows = input(3);
   /** Moves focus to the field once rendered (first field of a dialog). */
   readonly autofocus = input(false);
+
+  protected readonly controlClass = computed(() =>
+    fieldControl(!!this.error(), this.multiline() ? 'min-h-24 resize-y' : ''),
+  );
+  protected readonly labelClass = computed(() => fieldLabel(!!this.error()));
+  protected supportClass(error: boolean) {
+    return fieldSupport(error);
+  }
 
   protected readonly id = `ui-field-${nextId++}`;
   protected readonly supportId = `${this.id}-support`;

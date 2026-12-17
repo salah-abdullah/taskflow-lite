@@ -68,11 +68,11 @@ const EMPTY: PagedResponse<User> = { items: [], page: 1, limit: 10, totalItems: 
         <ng-template appCell="name" let-u>
           <span>{{ u.name }}</span>
           @if (u.id === auth.userId()) {
-            <small class="desc">You</small>
+            <small class="mt-0.5 line-clamp-2 max-w-[520px] font-normal text-muted">You</small>
           }
         </ng-template>
         <ng-template appCell="email" let-u>
-          <span class="muted">{{ u.email }}</span>
+          <span class="text-muted">{{ u.email }}</span>
         </ng-template>
         <ng-template appCell="role" let-u>
           <app-badge [tone]="u.role === 'ADMIN' ? 'warning' : 'neutral'">

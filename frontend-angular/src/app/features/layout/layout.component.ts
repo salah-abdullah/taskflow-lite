@@ -20,30 +20,16 @@ import { NavSidebarComponent } from './nav-sidebar.component';
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .skip-link {
-      position: fixed;
-      inset-block-start: 8px;
-      inset-inline-start: 8px;
-      z-index: 2000;
-      padding: 10px 16px;
-      border-radius: var(--md-sys-shape-full);
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
-      font-weight: 600;
-      text-decoration: none;
-      transform: translateY(-200%);
-    }
-    .skip-link:focus {
-      transform: none;
-    }
-    main:focus {
-      outline: none;
-    }
-  `,
   template: `
-    <a class="skip-link" href="#main" (click)="focusMain($event)">Skip to content</a>
-    <div class="app-shell">
+    <a
+      class="fixed start-2 top-2 z-2000 -translate-y-[200%] rounded-full bg-primary px-4 py-2.5 font-semibold text-white no-underline focus:translate-y-0"
+      href="#main"
+      (click)="focusMain($event)"
+      >Skip to content</a
+    >
+    <div
+      class="min-h-dvh bg-[radial-gradient(900px_380px_at_85%_-80px,color-mix(in_srgb,var(--primary)_12%,transparent),transparent_70%),var(--bg)]"
+    >
       <app-topbar
         [backendLabel]="config.target() === 'nest' ? 'Nest.js' : 'Spring Boot'"
         [menuOpen]="sidebarOpen()"
@@ -51,7 +37,13 @@ import { NavSidebarComponent } from './nav-sidebar.component';
         (logout)="logout()"
       />
       <app-nav-sidebar [open]="sidebarOpen()" (dismiss)="sidebarOpen.set(false)" />
-      <main id="main" class="content" tabindex="-1"><router-outlet /></main>
+      <main
+        id="main"
+        class="mx-auto flex max-w-[1200px] flex-col gap-4 px-3 pt-4 pb-10 focus:outline-none sm:px-5 sm:pt-6 sm:pb-12 lg:ms-(--sidebar-w) lg:me-0 lg:max-w-none lg:gap-5 lg:px-8 lg:pt-7 lg:pb-14 lg:*:max-w-[1100px] 2xl:*:max-w-[1280px]"
+        tabindex="-1"
+      >
+        <router-outlet />
+      </main>
       <app-snackbar
         [message]="toast.current()?.message ?? null"
         [kind]="toast.current()?.kind ?? 'info'"

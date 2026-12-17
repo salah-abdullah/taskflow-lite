@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, forwardRef, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  forwardRef,
+  input,
+  signal,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { OUTLINED_FIELD_STYLES } from './field-styles';
+import { fieldControl, fieldLabel, fieldSupport } from './field-styles';
 
 let nextId = 0;
 
@@ -19,35 +26,11 @@ export interface SelectOption {
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SelectComponent), multi: true },
   ],
-  styles: [
-    OUTLINED_FIELD_STYLES,
-    `
-      select.control {
-        appearance: none;
-        padding-inline-end: 40px;
-        cursor: pointer;
-      }
-      /* a real element, so the colour follows the theme (a data-URI background could not) */
-      .chevron {
-        position: absolute;
-        inset-inline-end: 12px;
-        top: 50%;
-        width: 20px;
-        height: 20px;
-        transform: translateY(-50%);
-        fill: none;
-        stroke: var(--md-sys-color-on-surface-variant);
-        stroke-width: 2;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        pointer-events: none;
-      }
-    `,
-  ],
+  host: { class: 'block' },
   template: `
-    <div class="box" [class.invalid]="!!error()">
+    <div class="relative">
       <select
-        class="control floated"
+        [class]="controlClass()"
         [id]="id"
         [disabled]="disabled()"
         [attr.aria-invalid]="error() ? 'true' : null"
@@ -59,11 +42,17 @@ export interface SelectOption {
           <option [value]="i" [selected]="o.value === value()">{{ o.label }}</option>
         }
       </select>
-      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      <label [for]="id">{{ label() }}</label>
+      <svg
+        class="pointer-events-none absolute end-3 top-1/2 size-5 -translate-y-1/2 fill-none stroke-muted stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+      <label [for]="id" [class]="labelClass()">{{ label() }}</label>
     </div>
     @if (error(); as msg) {
-      <div class="support error" [id]="supportId" role="alert">{{ msg }}</div>
+      <div [class]="supportClass" [id]="supportId" role="alert">{{ msg }}</div>
     }
   `,
 })
@@ -71,6 +60,12 @@ export class SelectComponent implements ControlValueAccessor {
   readonly label = input.required<string>();
   readonly options = input.required<readonly SelectOption[]>();
   readonly error = input<string | null | undefined>('');
+
+  protected readonly controlClass = computed(() =>
+    fieldControl(!!this.error(), 'cursor-pointer appearance-none pe-10'),
+  );
+  protected readonly labelClass = computed(() => fieldLabel(!!this.error(), true));
+  protected readonly supportClass = fieldSupport(true);
 
   protected readonly id = `ui-select-${nextId++}`;
   protected readonly supportId = `${this.id}-support`;

@@ -1,84 +1,34 @@
-/** Shared outlined-field look for text field and select (Material 3 "outlined" text field). */
-export const OUTLINED_FIELD_STYLES = `
-  :host {
-    display: block;
-  }
-  .box {
-    position: relative;
-  }
-  textarea.control {
-    resize: vertical;
-    min-height: 96px;
-  }
-  .control {
-    width: 100%;
-    min-height: 56px;
-    padding: 16px;
-    border: 1px solid var(--md-sys-color-outline);
-    border-radius: var(--md-sys-shape-xs);
-    background: transparent;
-    color: var(--md-sys-color-on-surface);
-    font: inherit;
-    transition: border-color var(--md-sys-motion-standard);
-  }
-  .control:hover:not(:disabled) {
-    border-color: var(--md-sys-color-on-surface);
-  }
-  .control:focus {
-    outline: none;
-    border-color: var(--md-sys-color-primary);
-    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
-  }
-  .control:disabled {
-    opacity: 0.38;
-    cursor: not-allowed;
-  }
-  label {
-    position: absolute;
-    inset-inline-start: 12px;
-    top: 28px;
-    padding: 0 4px;
-    background: var(--md-sys-color-surface);
-    color: var(--md-sys-color-on-surface-variant);
-    pointer-events: none;
-    transform: translateY(-50%);
-    transform-origin: left center;
-    transition:
-      transform var(--md-sys-motion-standard),
-      color var(--md-sys-motion-standard);
-  }
-  :host-context([dir='rtl']) label {
-    transform-origin: right center;
-  }
-  /* floated label: focused, filled (placeholder hidden) or always (select) */
-  .control:focus ~ label,
-  .control:not(:placeholder-shown) ~ label,
-  .floated ~ label {
-    top: 0;
-    transform: translateY(-50%) scale(0.75);
-  }
-  .control:focus ~ label {
-    color: var(--md-sys-color-primary);
-  }
-  .invalid .control,
-  .invalid .control:hover:not(:disabled) {
-    border-color: var(--md-sys-color-error);
-  }
-  .invalid .control:focus {
-    box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
-  }
-  .invalid label,
-  .invalid .control:focus ~ label {
-    color: var(--md-sys-color-error);
-  }
-  .support {
-    min-height: 1.2em;
-    margin: 4px 16px 0;
-    font-size: 0.75rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-  .support.error {
-    color: var(--md-sys-color-error);
-    font-weight: 600;
-  }
-`;
+/**
+ * Shared outlined-field look for text field and select (Material 3 "outlined" text field).
+ * Class strings (not a stylesheet) so Tailwind sees them; the label is a `peer` sibling of the control.
+ */
+export const FIELD_BOX = 'relative';
+
+const CONTROL =
+  'peer min-h-14 w-full rounded-sm border bg-transparent p-4 [font:inherit] text-fg transition-colors duration-200 ease-m3 focus:outline-none disabled:cursor-not-allowed disabled:opacity-38';
+const CONTROL_OK =
+  'border-muted enabled:hover:border-fg focus:border-primary focus:shadow-[inset_0_0_0_1px_var(--primary)]';
+const CONTROL_INVALID =
+  'border-danger enabled:hover:border-danger focus:border-danger focus:shadow-[inset_0_0_0_1px_var(--danger)]';
+
+export function fieldControl(invalid: boolean, extra = ''): string {
+  return `${CONTROL} ${invalid ? CONTROL_INVALID : CONTROL_OK} ${extra}`;
+}
+
+const LABEL =
+  'pointer-events-none absolute start-3 top-7 origin-left bg-surface px-1 transition-[transform,color] duration-200 ease-m3 [transform:translateY(-50%)] rtl:origin-right';
+const LABEL_FLOATED = 'top-0 [transform:translateY(-50%)_scale(0.75)]';
+const LABEL_FLOAT_ON_STATE =
+  'peer-focus:top-0 peer-focus:[transform:translateY(-50%)_scale(0.75)] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:[transform:translateY(-50%)_scale(0.75)]';
+
+/** `always` floats the label permanently (select); otherwise it floats on focus or when filled. */
+export function fieldLabel(invalid: boolean, always = false): string {
+  const colour = invalid
+    ? 'text-danger peer-focus:text-danger'
+    : 'text-muted peer-focus:text-primary';
+  return `${LABEL} ${colour} ${always ? LABEL_FLOATED : LABEL_FLOAT_ON_STATE}`;
+}
+
+export function fieldSupport(error: boolean): string {
+  return `mx-4 mt-1 min-h-[1.2em] text-xs ${error ? 'font-semibold text-danger' : 'text-muted'}`;
+}

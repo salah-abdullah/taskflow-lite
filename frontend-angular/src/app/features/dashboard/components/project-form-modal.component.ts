@@ -13,19 +13,11 @@ export interface NewProject {
   selector: 'app-project-form-modal',
   standalone: true,
   imports: [ReactiveFormsModule, DialogComponent, TextFieldComponent, ModalActionsComponent],
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding-top: 8px;
-    }
-  `,
   template: `
     <app-dialog [title]="project() ? 'Edit project' : 'New project'" (closed)="closed.emit()">
-      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4 pt-2">
         <app-text-field
           label="Project name"
           formControlName="name"

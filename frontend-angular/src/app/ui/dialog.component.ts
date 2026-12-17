@@ -25,57 +25,23 @@ let nextId = 0;
     '(document:keydown.escape)': 'closed.emit()',
     '(document:keydown.tab)': 'onTab($event)',
   },
-  styles: `
-    .scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      background: rgba(0, 0, 0, 0.32);
-    }
-    .dialog {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      width: 100%;
-      max-width: 560px;
-      max-height: calc(100dvh - 32px);
-      overflow: auto;
-      padding: 24px;
-      border-radius: var(--md-sys-shape-xl);
-      background: var(--md-sys-color-surface);
-      color: var(--md-sys-color-on-surface);
-      box-shadow: var(--md-sys-elevation-3);
-    }
-    .dialog:focus {
-      outline: none;
-    }
-    h2 {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 500;
-    }
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-  `,
   template: `
-    <div class="scrim" role="presentation" (click)="onScrimClick($event)">
+    <div
+      class="fixed inset-0 z-1000 grid place-items-center bg-black/32 p-4"
+      role="presentation"
+      (click)="onScrimClick($event)"
+    >
       <div
         #dialog
-        class="dialog"
+        class="flex max-h-[calc(100dvh-32px)] w-full max-w-[560px] flex-col gap-4 overflow-auto rounded-[28px] bg-surface p-6 text-fg shadow-elev-3 focus:outline-none"
         role="dialog"
         aria-modal="true"
         tabindex="-1"
         [attr.aria-labelledby]="titleId"
       >
-        <h2 [id]="titleId">{{ title() }}</h2>
+        <h2 class="m-0 text-2xl font-medium" [id]="titleId">{{ title() }}</h2>
         <ng-content />
-        <div class="actions"><ng-content select="[slot=actions]" /></div>
+        <div class="flex justify-end gap-2"><ng-content select="[slot=actions]" /></div>
       </div>
     </div>
   `,

@@ -7,14 +7,7 @@ import { ButtonComponent } from '../../../ui';
   standalone: true,
   imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 8px;
-    }
-  `,
+  host: { class: 'mt-2 flex justify-end gap-2' },
   template: `
     <button appButton="text" type="button" (click)="cancelled.emit()">Cancel</button>
     <button appButton type="submit" [disabled]="disabled()">

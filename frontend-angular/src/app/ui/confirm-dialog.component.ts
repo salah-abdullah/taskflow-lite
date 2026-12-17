@@ -7,16 +7,9 @@ import { DialogComponent } from './dialog.component';
   selector: 'app-confirm-dialog',
   imports: [DialogComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    p {
-      margin: 0;
-      color: var(--md-sys-color-on-surface-variant);
-      overflow-wrap: anywhere;
-    }
-  `,
   template: `
     <app-dialog [title]="title()" (closed)="cancelled.emit()">
-      <p>{{ message() }}</p>
+      <p class="m-0 [overflow-wrap:anywhere] text-muted">{{ message() }}</p>
       <div slot="actions">
         <button appButton="text" type="button" (click)="cancelled.emit()">Cancel</button>
         <button

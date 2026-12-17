@@ -31,24 +31,11 @@ export interface NewTask {
     ChipComponent,
     ModalActionsComponent,
   ],
-  host: { style: 'display: contents' },
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding-top: 8px;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-  `,
   template: `
     <app-dialog [title]="task() ? 'Edit task' : 'New task'" (closed)="closed.emit()">
-      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4 pt-2">
         <app-select label="Project" [options]="projectOptions()" formControlName="projectId" />
         <app-text-field
           label="Title"
@@ -62,8 +49,8 @@ export interface NewTask {
           [multiline]="true"
           formControlName="description"
         />
-        <div class="priority" role="group" aria-label="Priority">
-          <div class="chips">
+        <div role="group" aria-label="Priority">
+          <div class="flex flex-wrap gap-2">
             @for (o of priorities; track o.value) {
               <button
                 appChip

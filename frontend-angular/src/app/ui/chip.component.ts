@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+const BASE =
+  "relative inline-flex min-h-8 flex-none cursor-pointer items-center gap-2 overflow-hidden rounded-lg border px-3 text-sm font-semibold whitespace-nowrap before:pointer-events-none before:absolute before:inset-0 before:bg-current before:opacity-0 before:content-[''] hover:before:opacity-8 focus-visible:before:opacity-12 disabled:pointer-events-none disabled:opacity-38";
+const OFF = 'border-line bg-transparent text-muted';
+const ON = "border-transparent bg-primary-soft text-primary after:-order-1 after:content-['✓']";
 
 /** Material 3 filter chip (toggle): `<button appChip [selected]="on" (click)="toggle()">Done</button>`. */
 @Component({
@@ -7,57 +12,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   host: {
     type: 'button',
     '[attr.aria-pressed]': 'selected()',
-    '[attr.data-selected]': 'selected()',
+    '[class]': 'classes()',
   },
-  styles: `
-    :host {
-      position: relative;
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 32px;
-      padding: 0 12px;
-      overflow: hidden;
-      border: 1px solid var(--md-sys-color-outline-variant);
-      border-radius: var(--md-sys-shape-sm);
-      background: transparent;
-      color: var(--md-sys-color-on-surface-variant);
-      font-weight: 600;
-      font-size: 0.875rem;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    :host::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: currentColor;
-      opacity: 0;
-      pointer-events: none;
-    }
-    :host(:hover)::before {
-      opacity: var(--md-sys-state-hover);
-    }
-    :host(:focus-visible)::before {
-      opacity: var(--md-sys-state-focus);
-    }
-    :host([data-selected='true']) {
-      border-color: transparent;
-      background: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
-    }
-    :host([data-selected='true'])::after {
-      content: '✓';
-      order: -1;
-    }
-    :host(:disabled) {
-      opacity: 0.38;
-      pointer-events: none;
-    }
-  `,
   template: `<ng-content />`,
 })
 export class ChipComponent {
   readonly selected = input(false);
+  protected readonly classes = computed(() => `${BASE} ${this.selected() ? ON : OFF}`);
 }

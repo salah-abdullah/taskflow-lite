@@ -7,48 +7,22 @@ import { Project } from '../../core/models/taskflow.models';
   imports: [ButtonComponent, CardComponent],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: block;
-    }
-    .proj-card {
-      height: 100%;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .top {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-    .name {
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-    p {
-      margin: 0;
-      flex: 1;
-      font-size: 0.88rem;
-      overflow-wrap: anywhere;
-    }
-    .actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-  `,
+  host: { class: 'block' },
   template: `
-    <app-card variant="outlined" class="proj-card">
-      <div class="top">
-        <span class="project-dot" aria-hidden="true" [style.background]="color()">{{
-          project().name.charAt(0)
-        }}</span>
-        <span class="name">{{ project().name }}</span>
+    <app-card variant="outlined" class="flex h-full flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <span
+          class="grid size-[30px] flex-none place-items-center rounded-[10px] text-[0.85rem] font-extrabold text-white shadow-[0_4px_10px_-3px_rgba(0,0,0,0.25)]"
+          aria-hidden="true"
+          [style.background]="color()"
+          >{{ project().name.charAt(0) }}</span
+        >
+        <span class="font-bold [overflow-wrap:anywhere]">{{ project().name }}</span>
       </div>
-      <p class="muted">{{ project().description || 'No description' }}</p>
-      <div class="actions">
+      <p class="m-0 flex-1 text-[0.88rem] text-muted [overflow-wrap:anywhere]">
+        {{ project().description || 'No description' }}
+      </p>
+      <div class="flex justify-end gap-2">
         @if (editable()) {
           <button appButton="outlined" size="sm" type="button" (click)="edit.emit()">Edit</button>
         }

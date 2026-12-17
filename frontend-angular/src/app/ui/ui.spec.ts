@@ -85,9 +85,9 @@ describe('ui library', () => {
     fixture.componentInstance.closed.subscribe(() => closed++);
     const el = fixture.nativeElement as HTMLElement;
 
-    el.querySelector<HTMLElement>('.dialog')!.click();
+    el.querySelector<HTMLElement>('[role=dialog]')!.click();
     expect(closed).toBe(0);
-    el.querySelector<HTMLElement>('.scrim')!.click();
+    el.querySelector<HTMLElement>('[role=presentation]')!.click();
     expect(closed).toBe(1);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closed).toBe(2);

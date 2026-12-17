@@ -1,30 +1,24 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+type CardVariant = 'elevated' | 'filled' | 'outlined';
+
+const BASE = 'block rounded-xl text-fg';
+const VARIANT: Record<CardVariant, string> = {
+  elevated: 'bg-surface shadow-elev-1',
+  filled: 'bg-surface-2',
+  outlined: 'border border-line bg-surface',
+};
 
 /** Material 3 card: `elevated` (default), `filled` or `outlined`. Content is projected as is. */
 @Component({
   selector: 'app-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-variant]': 'variant()' },
-  styles: `
-    :host {
-      display: block;
-      padding: 16px;
-      border-radius: var(--md-sys-shape-md);
-      background: var(--md-sys-color-surface);
-      color: var(--md-sys-color-on-surface);
-    }
-    :host([data-variant='elevated']) {
-      box-shadow: var(--md-sys-elevation-1);
-    }
-    :host([data-variant='filled']) {
-      background: var(--md-sys-color-surface-variant);
-    }
-    :host([data-variant='outlined']) {
-      border: 1px solid var(--md-sys-color-outline-variant);
-    }
-  `,
+  host: { '[class]': 'classes()' },
   template: `<ng-content />`,
 })
 export class CardComponent {
-  readonly variant = input<'elevated' | 'filled' | 'outlined'>('elevated');
+  readonly variant = input<CardVariant>('elevated');
+  /** Tailwind padding class; `p-0` for tables and lists that run edge to edge. */
+  readonly pad = input('p-4');
+  protected readonly classes = computed(() => `${BASE} ${this.pad()} ${VARIANT[this.variant()]}`);
 }

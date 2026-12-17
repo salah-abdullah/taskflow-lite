@@ -44,25 +44,30 @@ import { TasksStore } from './tasks.store';
           (searchChange)="store.search.set($event)"
           (filterChange)="onFilter($event)"
         >
-          <div pageToolbar class="seg-view" role="group" aria-label="View mode">
+          <div
+            pageToolbar
+            class="flex gap-0.5 rounded-full border border-transparent bg-surface-2 p-1"
+            role="group"
+            aria-label="View mode"
+          >
             <button
               type="button"
-              [class.active]="store.view() === 'list'"
+              [class]="viewTab(store.view() === 'list')"
               [attr.aria-pressed]="store.view() === 'list'"
               (click)="store.setView('list')"
             >
-              <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="ico [--ico:16px]" aria-hidden="true">
                 <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
               </svg>
               List
             </button>
             <button
               type="button"
-              [class.active]="store.view() === 'board'"
+              [class]="viewTab(store.view() === 'board')"
               [attr.aria-pressed]="store.view() === 'board'"
               (click)="store.setView('board')"
             >
-              <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="ico [--ico:16px]" aria-hidden="true">
                 <rect x="3" y="3" width="5" height="18" rx="1" />
                 <rect x="10" y="3" width="5" height="12" rx="1" />
                 <rect x="17" y="3" width="4" height="8" rx="1" />
@@ -160,6 +165,15 @@ export class TasksComponent {
     });
     return groups;
   });
+
+  /** One tab of the list/board switch; the active tab gets the brand gradient. */
+  protected viewTab(active: boolean): string {
+    const base =
+      'inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-0 px-[18px] font-semibold transition-all duration-150';
+    return active
+      ? `${base} bg-brand text-white shadow-[0_6px_14px_-6px_rgba(99,102,241,0.8)]`
+      : `${base} bg-transparent text-muted hover:text-fg`;
+  }
 
   onFilter(e: { key: string; value: string }) {
     if (e.key === 'project') this.store.selectProject(e.value ? Number(e.value) : null);

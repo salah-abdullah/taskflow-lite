@@ -8,35 +8,12 @@ import { ButtonComponent } from '../../ui';
   selector: 'app-not-found',
   imports: [RouterLink, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: grid;
-      min-height: 100dvh;
-      place-items: center;
-      padding: 24px;
-      text-align: center;
-    }
-    .code {
-      margin: 0;
-      font-size: 4rem;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--md-sys-color-primary);
-    }
-    h1 {
-      margin: 12px 0 8px;
-      font-size: 1.5rem;
-    }
-    p {
-      margin: 0 0 24px;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-  `,
+  host: { class: 'grid min-h-dvh place-items-center p-6 text-center' },
   template: `
     <main>
-      <p class="code" aria-hidden="true">404</p>
-      <h1>Page not found</h1>
-      <p>The page you are looking for does not exist or has moved.</p>
+      <p class="text-[4rem] leading-none font-bold text-primary" aria-hidden="true">404</p>
+      <h1 class="mt-3 mb-2 text-2xl font-bold">Page not found</h1>
+      <p class="mb-6 text-muted">The page you are looking for does not exist or has moved.</p>
       <a appButton [routerLink]="auth.signedIn() ? '/dashboard' : '/login'">
         {{ auth.signedIn() ? 'Back to the dashboard' : 'Go to sign in' }}
       </a>

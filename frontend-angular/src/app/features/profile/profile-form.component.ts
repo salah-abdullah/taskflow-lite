@@ -33,53 +33,16 @@ interface FieldErrors {
     TextFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .settings {
-      display: block;
-      padding: 22px;
-    }
-    .settings h2 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-    .settings .hint {
-      margin: 2px 0 18px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .form-grid {
-      display: grid;
-      gap: 16px;
-      grid-template-columns: 1fr;
-    }
-    @media (min-width: 700px) {
-      .form-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-    app-alert {
-      margin-top: 12px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-top: 20px;
-    }
-    .saved {
-      color: var(--success);
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-  `,
+  host: { class: 'block' },
   template: `
-    <app-card class="settings" variant="outlined" role="region" aria-labelledby="edit-title">
-      <h2 id="edit-title">Personal information</h2>
-      <p class="hint">Update the name and email shown on your account.</p>
+    <app-card pad="p-[22px]" variant="outlined" role="region" aria-labelledby="edit-title">
+      <h2 class="m-0 text-[1.1rem] font-bold" id="edit-title">Personal information</h2>
+      <p class="mt-0.5 mb-[18px] text-[0.9rem] text-muted">
+        Update the name and email shown on your account.
+      </p>
 
       <form novalidate [formGroup]="form" (ngSubmit)="save()">
-        <div class="form-grid">
+        <div class="grid grid-cols-1 gap-4 min-[700px]:grid-cols-2">
           <app-text-field
             label="Name"
             autocomplete="name"
@@ -100,10 +63,10 @@ interface FieldErrors {
         </div>
 
         @if (serverError(); as msg) {
-          <app-alert tone="error">{{ msg }}</app-alert>
+          <app-alert class="mt-3" tone="error">{{ msg }}</app-alert>
         }
 
-        <div class="actions">
+        <div class="mt-5 flex flex-wrap items-center gap-2.5">
           <button appButton type="submit" [disabled]="!canSave()">
             {{ saving() ? 'Saving…' : 'Save changes' }}
           </button>
@@ -115,7 +78,9 @@ interface FieldErrors {
           >
             Reset
           </button>
-          <span class="saved" role="status">{{ saved() ? 'Changes saved ✓' : '' }}</span>
+          <span class="text-[0.9rem] font-semibold text-success" role="status">{{
+            saved() ? 'Changes saved ✓' : ''
+          }}</span>
         </div>
       </form>
     </app-card>

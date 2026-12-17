@@ -18,19 +18,8 @@ import { ProfileStatsComponent } from './profile-stats.component';
     ProfileFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .profile {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .state {
-      padding: 24px;
-      text-align: center;
-    }
-  `,
   template: `
-    <div class="profile">
+    <div class="flex flex-col gap-[18px]">
       @if (error()) {
         <app-alert tone="error">Could not load your profile. Please try again.</app-alert>
       } @else if (profile(); as p) {

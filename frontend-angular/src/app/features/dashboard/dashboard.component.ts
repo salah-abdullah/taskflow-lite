@@ -25,23 +25,6 @@ const RECENT_PROJECTS = 6;
     ProjectCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    }
-    .section-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    h2 {
-      margin: 0;
-      font-size: 1.05rem;
-    }
-  `,
   template: `
     <app-data-page [title]="greeting()" [subtitle]="summary()">
       @if (error()) {
@@ -51,20 +34,23 @@ const RECENT_PROJECTS = 6;
       }
 
       <section aria-labelledby="recent-title">
-        <div class="section-head">
-          <h2 id="recent-title">Your projects</h2>
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="m-0 text-[1.05rem] font-bold" id="recent-title">Your projects</h2>
           <a appButton="outlined" size="sm" routerLink="/projects">View all</a>
         </div>
         @if (projects(); as projects) {
           @if (projects.length) {
-            <div class="grid" style="margin-top: 12px">
+            <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
               @for (p of recent(projects); track p.id) {
                 <app-project-card [project]="p" (open)="openTasks(p)" />
               }
             </div>
           } @else {
-            <p class="muted" style="margin-top: 12px">
-              No projects yet. <a routerLink="/projects">Create your first project.</a>
+            <p class="mt-3 text-muted">
+              No projects yet.
+              <a class="font-semibold text-primary underline" routerLink="/projects"
+                >Create your first project.</a
+              >
             </p>
           }
         }
